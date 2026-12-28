@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/queue.webp" alt="Play queue" width="860">
+  <img src="docs/screenshots/demo.gif" alt="SonaFlow in motion: a track dragged into the queue, the equalizer, the player and the artist globe" width="860">
 </p>
 
 SonaFlow indexes your music folders and serves them to a browser that installs as
@@ -42,11 +42,23 @@ with presets, and audio visualisation.
   refresh; tracks cached in the browser play with the network unplugged.
 - **Covers for albums that have none**, drawn locally from the album itself.
 
+## See it in action
+
+Forty-five seconds, one take: search with masks, turn the results into a playlist, drag
+tracks into the queue, shape the sound, then fly through the collection in Lab.
+
+https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
+
 ## Screenshots
 
 | Library | Player |
 |:---:|:---:|
 | <img src="docs/screenshots/library.webp" alt="Library with folder tabs" width="420"> | <img src="docs/screenshots/hero-player.webp" alt="The player with a visualizer running" width="420"> |
+
+<p align="center"><b>The play queue</b></p>
+<p align="center">
+  <img src="docs/screenshots/queue.webp" alt="Play queue" width="860">
+</p>
 
 <p align="center"><b>The queue beside the library: drag a track to its place</b></p>
 <p align="center">
