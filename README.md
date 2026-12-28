@@ -74,6 +74,11 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 |:---:|:---:|
 | <img src="docs/screenshots/lab-ring.webp" alt="Lab ring view" width="420"> | <img src="docs/screenshots/lab-globe.webp" alt="Lab globe view" width="420"> |
 
+<p align="center"><b>Control panel: a household on one server</b></p>
+<p align="center">
+  <img src="docs/screenshots/admin-users.webp" alt="Accounts in the control panel" width="860">
+</p>
+
 <p align="center"><b>On a phone</b></p>
 <p align="center">
   <img src="docs/screenshots/phone-library.webp" alt="Library on a phone" width="300">
@@ -106,7 +111,8 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 
 **Devices and people**
 - Installs as a PWA on desktop and phone, with per-device settings for power
-  saving, interface scale and audio path.
+  saving, interface scale and audio path. Browsers offer the install only over HTTPS
+  (or on localhost); without it SonaFlow still works as a normal page.
 - Plays folders straight off the device, in the browser, with no server involved.
 - Up to five accounts, which is a household. Everyone gets their own library view,
   queue and settings; a children profile filters 18+ content.
