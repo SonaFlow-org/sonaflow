@@ -1,0 +1,3 @@
+# CLAP audio embeddings: ONNX Runtime on CPU (the Docker image already has it
+# from requirements.txt; this is the on-demand install for other setups).
+onnxruntime>=1.23.2

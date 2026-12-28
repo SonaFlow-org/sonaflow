@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "module": "esnext",
+    "target": "es2022"
+  },
+  "include": [
+    "app/static/js/**/*.js",
+    "app/static/*.js"
+  ],
+  "exclude": [
+    "app/static/js/vendor/**"
+  ]
+}

@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0d12">
+  <title>SonaFlow</title>
+  <style>
+    html, body {
+      background: #0d0d12;
+      color-scheme: dark;
+    }
+    /* Labels keep their box but not their English default until translatePage
+       runs, so a translated UI never flashes the word it is about to replace. */
+    html[data-i18n-pending] [data-i18n] { visibility: hidden; }
+  </style>
+  <script>
+    // Applied before first paint, like the UI scale below: the dictionary is a
+    // module and cannot be here, so the labels are held invisible until it lands.
+    // The timeout is the safety net — a failed module must not blank the page.
+    try {
+      var _lang = localStorage.getItem("sf_lang")
+        || String((navigator.languages || [navigator.language || ""])[0] || "").toLowerCase().split("-")[0];
+      if (_lang && _lang !== "en") {
+        document.documentElement.setAttribute("data-i18n-pending", "1");
+        setTimeout(function () {
+          document.documentElement.removeAttribute("data-i18n-pending");
+        }, 3000);
+      }
+      // The dictionaries are fetched on demand (modules/i18n.js): start ours now.
+      var _dict = { uk: "ua" }[_lang] || _lang;
+      ["en", _dict].forEach(function (code, i, all) {
+        if (all.indexOf(code) !== i || ["en", "ua", "fr", "de", "es", "pt", "ru"].indexOf(code) < 0) return;
+        var l = document.createElement("link");
+        l.rel = "modulepreload";
+        l.href = "/static/js/modules/i18n/" + code + ".js";
+        document.head.appendChild(l);
+      });
+    } catch (e) { }
+  </script>
+  <script type="module" src="/static/js/i18n-boot.js"></script>
+  <script>
+    // Applied before first paint so the layout does not visibly resize on boot.
+    try {
+      var s = localStorage.getItem("sf_ui_scale");
+      if (s && ["1", "0.9", "0.8", "0.7", "0.6", "0.5"].indexOf(s) !== -1) {
+        document.documentElement.style.setProperty("--ui-scale", s);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/lab.css">
+  <link rel="stylesheet" href="/static/css/lab-optable.css">
+
+  <!-- Favicon & PWA Icons -->
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+  <link rel="icon" type="image/webp" sizes="192x192" href="/static/img/brand-disc.webp">
+  <link rel="apple-touch-icon" href="/static/img/logo.png">
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- Android Meta -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Debug log capture: must run before any other script to catch boot logs. -->
+  <script>
+    (function () {
+      var MAX = 5000;
+      var buf = [];
+      function isNetErr(a) {
+        return a instanceof Error && /Failed to fetch|Load failed|NetworkError/i.test(a.message || "");
+      }
+      function fmtArg(a) {
+        if (isNetErr(a)) return a.name + ": " + a.message;
+        if (a instanceof Error) return (a.stack || (a.name + ": " + a.message));
+        if (a === undefined) return "undefined";
+        if (a === null) return "null";
+        if (typeof a === "object") {
+          try { return JSON.stringify(a); } catch (e) { return String(a); }
+        }
+        return String(a);
+      }
+      function push(level, args) {
+        try {
+          var msg = Array.prototype.map.call(args, fmtArg).join(" ");
+          buf.push({ t: Date.now(), level: level, msg: msg });
+          if (buf.length > MAX) buf.splice(0, buf.length - MAX);
+        } catch (e) { /* swallow */ }
+      }
+      var orig = {};
+      ["log", "info", "warn", "error", "debug"].forEach(function (level) {
+        orig[level] = console[level] ? console[level].bind(console) : function () {};
+        console[level] = function () {
+          push(level, arguments);
+          orig[level].apply(null, arguments);
+        };
+      });
+      window.addEventListener("error", function (e) {
+        var stack = (e.error && e.error.stack) ? e.error.stack : "";
+        var where = e.filename ? (" (" + e.filename + ":" + e.lineno + ":" + e.colno + ")") : "";
+        push("error", [(e.message || "Error") + where, stack].filter(Boolean));
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        push("error", ["[unhandledrejection]", fmtArg(e.reason)]);
+      });
+      // Resource load errors (img/script/link/audio/video) do not bubble — capture phase.
+      window.addEventListener("error", function (e) {
+        var t = e.target;
+        if (!t || t === window || !t.tagName) return;
+        var url = t.currentSrc || t.src || t.href || "";
+        if (!url) return;
+        push("error", ["[resource] " + t.tagName + " failed: " + url]);
+      }, true);
+      // Wrap fetch to log non-OK responses and network failures.
+      try {
+        var _origFetch = window.fetch;
+        if (_origFetch) {
+          window.fetch = function () {
+            var args = arguments;
+            var url = "";
+            try {
+              var req = args[0];
+              url = (typeof req === "string") ? req : (req && req.url) || "";
+            } catch (e) { /* ignore */ }
+            var method = (args[1] && args[1].method) || (args[0] && args[0].method) || "GET";
+            return _origFetch.apply(this, args).then(function (resp) {
+              if (resp && !resp.ok) {
+                push("warn", ["[fetch] " + method + " " + resp.status + " " + (resp.statusText || "") + " — " + (resp.url || url)]);
+              }
+              return resp;
+            }, function (err) {
+              var offline = navigator.onLine === false;
+              push(offline ? "warn" : "error", ["[fetch] " + method + (offline ? " offline — " : " network error — ") + url]);
+              throw err;
+            });
+          };
+        }
+      } catch (e) { /* ignore */ }
+      // Wrap XHR to log failed-status and errors.
+      try {
+        var XHR = window.XMLHttpRequest;
+        if (XHR && XHR.prototype) {
+          var _origOpen = XHR.prototype.open;
+          var _origSend = XHR.prototype.send;
+          XHR.prototype.open = function (method, url) {
+            this.__sfMethod = method;
+            this.__sfUrl = url;
+            return _origOpen.apply(this, arguments);
+          };
+          XHR.prototype.send = function () {
+            var self = this;
+            self.addEventListener("loadend", function () {
+              if (self.status === 0) {
+                var offline = navigator.onLine === false;
+                push(offline ? "warn" : "error", ["[xhr] " + (self.__sfMethod || "?") + (offline ? " offline — " : " network error — ") + (self.__sfUrl || "")]);
+              } else if (self.status >= 400) {
+                push("warn", ["[xhr] " + (self.__sfMethod || "?") + " " + self.status + " — " + (self.__sfUrl || "")]);
+              }
+            });
+            return _origSend.apply(this, arguments);
+          };
+        }
+      } catch (e) { /* ignore */ }
+      window.__sfDebugLog = { buf: buf, MAX: MAX, orig: orig };
+    })();
+  </script>
+  <script>
+    try {
+      if (localStorage.getItem("sf_force_desktop") === "true") {
+        document.querySelector('meta[name="viewport"]').setAttribute("content", "width=980");
+      }
+    } catch (e) {}
+  </script>
+</head>
+
+<body>
+
+  <!-- Pre-paint seeding of power-save body classes: initUI()
+       runs long after first paint, so CSS defaults (glass play button, blur)
+       flash before ps-* classes arrive. Mirrors Settings.initUI(). -->
+  <script>
+    (function () {
+      var effs = ["blur", "animations", "glow", "visualizers", "bg_ambient", "milliseconds", "ui_fidelity", "audio_analysis", "glass_controls"];
+      var cls = document.body.classList;
+      for (var i = 0; i < effs.length; i++) {
+        var v = null;
+        try { v = localStorage.getItem("sf_ps_" + effs[i]); } catch (e) {}
+        if (v !== "true") cls.add("ps-" + effs[i]);
+      }
+      try { if (localStorage.getItem("sf_power_save") === "true") cls.add("power-save"); } catch (e) {}
+      try { if (localStorage.getItem("sf_cover_new") === "false") cls.add("covers-classic"); } catch (e) {}
+      try { if (localStorage.getItem("sf_cover_motion") === "false") cls.add("covers-still"); } catch (e) {}
+      try { if (localStorage.getItem("sf_player_minimized") === "true") cls.add("player-minimized"); } catch (e) {}
+    })();
+  </script>
+
+  <div class="bg-base"></div>
+  <div class="bg-grain"></div>
+  <div class="bg-glow"></div>
+  <div id="bgCover" aria-hidden="true">
+    <div class="bgcover-blur"></div>
+    <img class="bgcover-img" alt="">
+  </div>
+
+  <div class="admin-alerts" id="globalAlerts">
+    <div class="alert alert-error" id="adminAlertError"></div>
+    <div class="alert alert-ok" id="adminAlertOk"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#/downloads" id="brandLink">
+      <img class="brand-icon" src="/static/img/brand-disc.webp" width="26" height="26" alt="">
+      <span class="brand-name">Sona<span class="brand-accent">Flow</span></span>
+    </a>
+
+
+
+    <nav class="nav-tabs" id="navTabs">
+      <a class="nav-tab" href="#/playlist" data-tab="playlist">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span data-i18n="nav.playlist">Playlist</span>
+      </a>
+      <a class="nav-tab" href="#/search" data-tab="search" data-capability="search">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span data-i18n="nav.search">Search</span>
+      </a>
+      <a class="nav-tab" href="#/charts" data-tab="charts" data-edition-feature="charts_ui" data-capability="charts">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M3 20h18M8 20V10m4 10V4m4 16v-6" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-i18n="nav.charts">Charts</span>
+      </a>
+      <a class="nav-tab" href="#/downloads" data-tab="downloads">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span data-i18n="nav.downloads">Library</span>
+        <!-- <span class="nav-tab-badge" id="libCount"></span> -->
+      </a>
+      <a class="nav-tab" href="#/lab" data-tab="lab">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span data-i18n="nav.lab">Lab</span>
+      </a>
+    </nav>
+    <div class="provider-indicators" id="providersBar"></div>
+
+
+    <div class="topbar-actions">
+      <button class="settings-burger player-toggle-btn" id="playerToggleBtn"
+        data-i18n-title="player.toggle_view"
+        aria-label="Hide/show player" title="Hide/show player">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round">
+          <path class="eye-open" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle class="eye-open" cx="12" cy="12" r="3" />
+          <path class="eye-closed"
+            d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+          </path>
+          <line class="eye-closed" x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+      </button>
+      <!-- The player bar is away: the queue is opened from here -->
+      <button class="settings-burger queue-top-btn" id="queueTopBtn" type="button" data-queue-toggle data-i18n-title="player.queue" title="Queue" aria-label="Queue" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h9M3 18h9"/><path d="M16 12.5v7l5.5-3.5z" fill="currentColor"/></svg>
+      </button>
+      <!-- Shown by controller-role.js while this device controls another -->
+      <button class="settings-burger has-remote" id="remoteIndicatorBtn"
+        data-i18n-title="devices.indicator_title"
+        aria-label="Remote control" title="Controlling another device — open to disconnect" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+          <line x1="2" y1="20" x2="2.01" y2="20" />
+        </svg>
+        <span class="remote-name" data-remote-name></span>
+      </button>
+      <button class="settings-burger storage-sync-btn" id="storageSyncBtn"
+        data-edition-feature="sync" data-lock-mode="disable"
+        data-i18n-title="admin.storage_sync"
+        aria-label="Cloud Sync" title="Cloud Sync">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15A9 9 0 0 1 12 21a9 9 0 0 1-9-9" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9A9 9 0 0 1 12 3a9 9 0 0 1 9 9" />
+        </svg>
+      </button>
+      <button class="settings-burger" id="helpModeBtn"
+        data-i18n-title="help.button_title"
+        aria-label="Help" title="Help — find what is where">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </button>
+      <button class="settings-burger" id="settingsBtn"
+        data-i18n-title="admin.settings"
+        aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Tab: Playlist -->
+    <section class="view" data-view="playlist" hidden>
+      <div class="charts-header">
+        <div class="charts-title-row">
+          <h2 class="charts-title" data-i18n="playlist.tab_title">Current Playlist</h2>
+          <div class="playlist-actions">
+            <button class="btn btn-ghost" id="playlistCacheBtn" data-server-only="true" data-i18n-title="playlist.cache_title" title="Cache current playlist">
+              <span data-i18n="playlist.cache">Cache</span>
+            </button>
+            <button class="btn btn-ghost" id="playlistShareBtn" data-edition-feature="sharing" data-i18n-title="share.share_playlist" title="Share playlist">
+              <span data-i18n="share.menu_item">Share</span>
+            </button>
+            <button class="btn btn-ghost" id="playlistClearBtn" data-i18n-title="action.clear_queue" title="Clear queue">
+               <span data-i18n="action.clear">Clear</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="lib-search-row" id="playlistSearchRow">
+        <div class="lib-search-wrap">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="playlistSearchInput" type="text" class="lib-search-input" data-i18n-placeholder="playlist.tab_search" placeholder="Search the playlist…"
+            autocomplete="off" spellcheck="false">
+          <button class="lib-search-clear" id="playlistSearchClear" hidden aria-label="Clear">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M6 18L18 6" />
+            </svg>
+          </button>
+          <button class="lib-search-help" id="playlistSearchHelp" type="button" data-i18n-title="search.help_title_button" title="What can be typed here" aria-label="Search help">?</button>
+        </div>
+        <div class="lib-page-size-wrap" id="playlistPageSizeWrap" style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--fg-mute); flex-shrink:0;">
+          <button id="playlistPageSizeBtn" class="popover-select lib-page-size-btn" type="button" style="width:55px; text-align:left;">20</button>
+          <button class="btn btn-ghost lib-settings-btn playlist-gear-btn" id="playlistGearBtn" data-i18n-title="playlist.more_actions" title="More actions">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="playlistContent" class="results"></div>
+      <div id="playlistPagination" class="lib-pagination" hidden></div>
+      <div id="playlistEmptyHint" class="hint" style="text-align: center; margin-top: 40px;" data-i18n="playlist.tab_empty">
+        Your playlist will appear here. Add tracks from search or charts.
+      </div>
+    </section>
+
+    <!-- Tab: Search -->
+    <section class="view" data-view="search" data-capability="search">
+      <div class="search-wrap" id="searchWrap">
+        <form class="search" id="searchForm" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input id="searchInput" type="text" data-i18n-placeholder="search.placeholder" placeholder="Track title, artist, album…" spellcheck="false"
+            autofocus>
+          <button type="button" class="lib-search-clear" id="searchInputClear" hidden aria-label="Clear">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M6 18L18 6" />
+            </svg>
+          </button>
+          <button type="submit" class="search-btn">
+            <span data-i18n="action.find">Find</span>
+            <kbd>↵</kbd>
+          </button>
+          <div class="search-limit-wrap">
+            <select id="searchLimitSelect" class="popover-select" data-i18n-title="admin.search_limit" title="Results per plugin">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="hint" id="searchHint" data-i18n="search.hint_line">Searching across all active plugins.</div>
+      <div class="result-tabs" id="resultTabs" hidden></div>
+      <div id="results" class="results" aria-live="polite"></div>
+    </section>
+
+    <!-- Tab: Top Charts -->
+    <section class="view" data-view="charts" data-edition-feature="charts_ui" data-capability="charts" hidden>
+      <div class="charts-header">
+        <div class="charts-title-row">
+          <h2 class="charts-title" data-i18n="charts.title">Chart</h2>
+          <div id="chartsCountryDropdown" class="charts-country-dropdown">
+            <!-- Rendered dynamically in charts-ui.js -->
+          </div>
+
+          <button class="btn btn-ghost charts-shuffle" id="chartsShuffleBtn"
+            data-i18n-title="charts.shuffle_title"
+            title="Shuffle and play all loaded charts">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+            </svg>
+            <span data-i18n="action.shuffle">Shuffle</span>
+          </button>
+          <button class="btn btn-ghost charts-refresh" id="chartsRefreshBtn" data-i18n-title="action.refresh" title="Refresh">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="action.refresh">Refresh</span>
+          </button>
+        </div>
+        <div class="charts-controls">
+          <div class="charts-source-tabs" id="chartsSourceTabs"></div>
+        </div>
+      </div>
+      <div id="chartsContent" class="results"></div>
+    </section>
+
+    <!-- Tab: Downloads -->
+    <section class="view" data-view="downloads" hidden>
+      <div class="lib-header">
+        <div class="lib-title" hidden>
+          <span class="lib-subtitle" id="libSubtitle" data-i18n="library.scanning">scanning…</span>
+        </div>
+      </div>
+
+      <div class="lib-tabs" id="libTabsRow" role="tablist">
+        <div class="lib-tab active" id="libTabAll" role="tab" tabindex="0">
+          <span data-i18n="library.all_tracks">All tracks</span> <span class="count" id="libCountAll"></span><script>try{var _c=localStorage.getItem("__sf_lib_count");if(_c&&+_c>0)document.getElementById("libCountAll").textContent=_c}catch(e){}</script>
+          <button class="lib-folder-tab-menu" id="libTabAllMenu" data-i18n-title="library.hide_folder_tracks" title="Hide tracks from folders" aria-label="Folder Filter">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <!-- Dynamic folder tabs inserted by JS -->
+        <button class="lib-tab lib-tab-new" id="libNewFolderBtn" data-i18n-title="library.new_folder_title" title="Create folder" role="tab">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span data-i18n="library.new_folder">New</span>
+        </button>
+      </div>
+
+      <div id="libRootsPanelHome">
+      <div class="lib-roots-panel" id="libRootsPanel" hidden>
+        <div class="lib-roots-head">
+          <div>
+            <div class="lib-roots-title" data-i18n="library.local_roots">Personal collection</div>
+            <div class="lib-roots-subtitle" id="libRootsSummary" data-server-only="true" data-i18n="library.local_roots_empty">No local folders connected yet</div>
+          </div>
+          <div class="lib-roots-head-actions">
+            <button class="btn btn-ghost" id="libRootsRescanAllBtn" data-server-only="true" data-i18n-title="library.rescan_roots" title="Rescan all">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" />
+              </svg>
+            </button>
+            <button class="btn btn-ghost" id="libRootsCloseBtn" type="button" data-i18n-title="action.close" title="Close" aria-label="Close">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M6 6l12 12M6 18L18 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="lib-roots-dedup-row" data-server-only="true">
+          <label class="lib-roots-dedup" for="libDedupHashToggle">
+            <input type="checkbox" id="libDedupHashToggle">
+            <span data-i18n="library.dedup_hash">Hide identical files</span>
+          </label>
+          <label class="lib-roots-dedup" for="libDedupMetaToggle">
+            <input type="checkbox" id="libDedupMetaToggle">
+            <span data-i18n="library.dedup_meta">Hide same artist + title</span>
+          </label>
+        </div>
+        <div class="lib-tabs lib-source-tabs" id="libSourceTabs" data-server-only="true">
+          <button class="lib-tab active" type="button" data-source-tab="server" data-demo-lock data-server-only="true" data-i18n="library.source_server">Server</button>
+          <button class="lib-tab" type="button" data-source-tab="device" data-i18n="library.source_device">This device</button>
+        </div>
+        <div class="lib-source-pane" data-source-pane="server">
+          <div class="lib-root-add" id="libRootAddRow">
+            <input id="libRootPathInput" class="lib-root-input" type="text" data-i18n-placeholder="library.root_path_placeholder" placeholder="D:\Music or /music">
+            <button class="btn btn-ghost" id="libRootBrowseBtn" type="button" data-i18n="library.browse">Browse</button>
+            <input id="libRootNameInput" class="lib-root-name-input" type="text" data-i18n-placeholder="library.root_name_placeholder" placeholder="Name">
+            <button class="btn btn-primary" id="libRootAddBtn" data-i18n="library.add_root">Add folder</button>
+          </div>
+          <div class="lib-roots-list" id="libRootsList"></div>
+        </div>
+        <div class="lib-source-pane" data-source-pane="device" id="libLocalFsMount" hidden></div>
+      </div>
+      </div>
+
+
+      <div class="lib-smart-filters" id="libSmartFilters" hidden>
+        <button class="lib-smart-filter active" type="button" data-filter="all">
+          <span data-i18n="library.filter_all">All</span>
+          <b id="libFilterAllCount">0</b>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="no_cover">
+          <span data-i18n="library.filter_no_cover">No cover</span>
+          <b id="libFilterNoCoverCount">0</b>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="bad_meta">
+          <span data-i18n="library.filter_bad_meta">Bad metadata</span>
+          <b id="libFilterBadMetaCount">0</b>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="duplicates">
+          <span data-i18n="library.filter_duplicates">Duplicates</span>
+          <b id="libFilterDuplicatesCount">0</b>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="recent">
+          <span data-i18n="library.filter_recent">Recent</span>
+          <b id="libFilterRecentCount">0</b>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="folders">
+          <span data-i18n="library.filter_folders">Folders</span>
+        </button>
+        <button class="lib-smart-filter" type="button" data-filter="18plus">
+          <span data-i18n="library.filter_18plus">18+</span>
+          <b>0</b>
+        </button>
+        <button class="lib-search-scope" type="button" id="libSearchEverywhere" aria-pressed="false"
+          data-i18n-title="library.search_everywhere_hint" title="While searching, ignore the folder tab and hidden folders">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18" />
+          </svg>
+          <span data-i18n="library.search_everywhere">Search everywhere</span>
+        </button>
+      </div>
+
+
+      <!-- Search -->
+      <div class="lib-search-row">
+        <div class="lib-search-wrap">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="libSearchInput" type="text" class="lib-search-input" data-i18n-placeholder="search.placeholder_lib" placeholder="Search library…"
+            autocomplete="off" spellcheck="false">
+          <button class="lib-search-clear" id="libSearchClear" hidden aria-label="Clear">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M6 18L18 6" />
+            </svg>
+          </button>
+          <button class="lib-search-help" id="libSearchHelp" type="button" data-i18n-title="search.help_title_button" title="What can be typed here" aria-label="Search help">?</button>
+        </div>
+        <button class="btn btn-ghost lib-settings-btn" id="libSettingsBtn" data-i18n-title="admin.settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+
+        <div class="lib-page-size-wrap"
+          style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--fg-mute);">
+          <button id="libPageSizeBtn" class="popover-select lib-page-size-btn" type="button" style="width:55px; text-align:left;">
+            50
+          </button>
+        </div>
+      </div>
+
+      <div id="libList" class="results"></div>
+      <div id="libPagination" class="lib-pagination" hidden></div>
+    </section>
+
+    <!-- Tab: Lab (Experimental) -->
+    <section class="view" data-view="lab" hidden></section>
+
+    <!-- Tab: Admin -->
+    <section class="view" data-view="admin" id="adminView" hidden></section>
+    <script>
+      // The saved tab, before the modules load: the search view is the only
+      // one not hidden in the markup, so it showed for a moment on every boot.
+      (function () {
+        try {
+          var hash = location.hash.slice(1);
+          if (hash.charAt(0) === "/") hash = hash.slice(1);
+          var saved = localStorage.getItem("sf_last_route") || "";
+          var views = document.querySelectorAll(".view[data-view]");
+          var target = null;
+          var route = [hash, saved, "downloads"].find(function (name) {
+            views.forEach(function (v) { if (name && v.dataset.view === name) target = v; });
+            return target;
+          });
+          if (!target) return;
+          views.forEach(function (v) { v.hidden = v !== target; });
+          document.querySelectorAll(".nav-tab").forEach(function (t) {
+            t.classList.toggle("active", t.dataset.tab === route);
+          });
+        } catch (e) {}
+      })();
+    </script>
+  </main>
+
+  <!-- The queue (queue-panel.js): docked at the right on a wide window, over the page on a narrow one -->
+  <div class="queue-scrim" id="queueScrim" hidden></div>
+  <aside class="queue-panel" id="queuePanel" aria-labelledby="queueTitle" hidden>
+    <header class="queue-head" id="queueHead">
+      <h2 class="queue-title"><span id="queueTitle" data-i18n="playlist.title">Queue</span> <small id="queueCount"></small></h2>
+      <button class="btn btn-ghost lib-settings-btn queue-close" id="queueClose" type="button" data-i18n-title="player.queue_close" title="Close the queue" aria-label="Close the queue">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18L18 6" /></svg>
+      </button>
+    </header>
+    <div class="queue-body" id="queueBody" data-scroller></div>
+  </aside>
+  <script>
+    // One list for the tab and the panel: it moves to where it is shown.
+    window.sfPlaceQueueList = function (inPanel) {
+      var id = function (x) { return document.getElementById(x); };
+      var body = inPanel ? id("queueBody") : document.querySelector('.view[data-view="playlist"]');
+      if (inPanel) id("queueHead").insertBefore(id("playlistGearBtn"), id("queueClose"));
+      else id("playlistPageSizeWrap").appendChild(id("playlistGearBtn"));
+      if (inPanel) id("queuePanel").insertBefore(id("playlistSearchRow"), body);
+      else body.appendChild(id("playlistSearchRow"));
+      ["playlistContent", "playlistPagination", "playlistEmptyHint"].forEach(function (x) { body.appendChild(id(x)); });
+      id("playlistSearchInput").dataset.i18nPlaceholder = inPanel ? "playlist.search_placeholder" : "playlist.tab_search";
+      id("playlistEmptyHint").dataset.i18n = inPanel ? "playlist.empty_hint" : "playlist.tab_empty";
+    };
+    // The queue as it was left, before the modules load: the page does not jump aside later.
+    (function () {
+      try {
+        var wide = matchMedia("(min-width: 1100px)").matches;
+        var asked = location.hash.replace(/^#\/?/, "") === "queue";
+        if (!document.querySelector('.view[data-view="playlist"]').hidden) return;
+        if (!(asked || (wide && localStorage.getItem("sf_queue_open") === "1"))) return;
+        window.sfPlaceQueueList(true);
+        document.getElementById("queuePanel").hidden = false;
+        document.documentElement.classList.add(wide ? "queue-docked" : "queue-over");
+        if (!wide) document.getElementById("queueScrim").hidden = false;
+      } catch (e) {}
+    })();
+  </script>
+
+  <div class="scroll-btns">
+    <button id="btnScrollTop" data-i18n-title="action.to_top" title="To top"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="m18 15-6-6-6 6" />
+      </svg></button>
+    <button id="btnScrollBottom" data-i18n-title="action.to_bottom" title="To bottom"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="m6 9 6 6 6-6" />
+      </svg></button>
+  </div>
+
+  <template id="tplResultGroup">
+    <article class="result-group">
+      <header class="result-group-head">
+        <span class="dot"></span>
+        <h3 class="result-group-title"></h3>
+        <span class="result-group-meta"></span>
+      </header>
+      <div class="tracks"></div>
+    </article>
+  </template>
+
+  <template id="tplTrack">
+    <div class="track">
+      <div class="track-cover" data-action="play">
+        <svg class="cover-placeholder" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+          <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <div class="play-overlay">
+          <div class="loading-spinner"></div>
+          <div class="eq-bars"><span></span><span></span><span></span></div>
+          <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M8 5v14l11-7-11-7z" fill="currentColor" />
+          </svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor" />
+          </svg>
+        </div>
+      </div>
+      <div class="track-storage-indicators"></div>
+      <div class="track-meta" data-action="play">
+        <div class="track-title"></div>
+        <div class="track-sub"></div>
+      </div>
+      <div class="track-time-box">
+        <div class="track-duration"></div>
+        <div class="track-size"></div>
+        <div class="track-date"></div>
+      </div>
+      <div class="track-actions">
+        <!-- Search Results Actions -->
+        <button class="btn btn-ghost btn-dl-settings" data-i18n-title="action.settings" title="Download Settings" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </button>
+        <button class="btn btn-primary btn-download" data-fmt="mp3" data-i18n-title="action.download_mp3" title="Download MP3" hidden>
+
+          <span class="progress-fill"></span>
+          <span class="label">MP3</span>
+        </button>
+
+        <!-- Library (Downloads) Actions -->
+        <a class="btn btn-ghost lib-download-link" data-i18n-title="action.download" title="Download" download hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <button class="btn btn-ghost lib-18plus" data-i18n-title="player.18plus" title="18+" hidden>18+</button>
+        <button class="btn btn-ghost lib-folder-btn" data-i18n-title="action.move_to_folder" title="To folder" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+        <button class="btn btn-ghost lib-find" data-i18n-title="action.find_again" title="Find again" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button class="btn btn-ghost lib-delete" data-i18n-title="action.delete" title="Delete" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <!-- Debug log viewer modal -->
+  <div class="modal" id="debugLogModal" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog dbg-dialog">
+      <header class="dbg-header">
+        <h3>Logs</h3>
+        <div class="dbg-stats">
+          <span id="dbgStatCount">0/0</span>
+          <span id="dbgStatSize">—</span>
+        </div>
+        <button class="modal-close-btn" id="dbgClose" type="button" aria-label="Close">×</button>
+      </header>
+      <div class="dbg-filters">
+        <button class="btn btn-sm dbg-filter is-active" type="button" data-level="all">All</button>
+        <button class="btn btn-sm dbg-filter" type="button" data-level="error">Err</button>
+        <button class="btn btn-sm dbg-filter" type="button" data-level="warn">Warn</button>
+        <button class="btn btn-sm dbg-filter" type="button" data-level="info">Info</button>
+        <button class="btn btn-sm dbg-filter" type="button" data-level="log">Log</button>
+        <button class="btn btn-sm dbg-filter" type="button" data-level="debug">Dbg</button>
+        <input type="text" id="dbgSearch" class="form-input dbg-search" placeholder="Search…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="dbg-log" id="dbgLog"></div>
+      <div class="modal-actions dbg-actions">
+        <button class="btn btn-sm dbg-diag-toggle" id="dbgDiag" type="button" title="Screen-off diagnostics probe">DIAG</button>
+        <button class="btn btn-sm dbg-lat-toggle" id="dbgLatency" type="button" title="AudioContext latency hint">LAT INT</button>
+        <button class="btn btn-sm dbg-stress" id="dbgStress" type="button" title="Audio stress test: ~3 min, keep music playing">STRESS</button>
+        <button class="btn btn-sm dbg-stress" id="dbgAudio" type="button" title="Save the last 90 s of sound, before and after processing (needs DIAG+)">SAVE AUDIO</button>
+        <button class="btn btn-danger btn-sm" id="dbgClear" type="button">Clear</button>
+        <button class="btn btn-ghost btn-sm" id="dbgShare" type="button" hidden>Send</button>
+        <button class="btn btn-primary btn-sm" id="dbgSave" type="button">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="confirmCancel" data-i18n="action.cancel">Cancel</button>
+        <button class="btn btn-ghost" id="confirmAlt" hidden></button>
+        <button class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Drawer (loaded dynamically) -->
+
+  <!-- Video overlay for sources that resolve one (no crossorigin — CORS not needed for playback) -->
+  <video id="videoPlayer" preload="none" playsinline></video>
+
+  <!-- Bottom player bar -->
+  <div class="player-bar" id="playerBar" aria-label="Player">
+    <canvas class="player-visualizer" id="playerVisualizer" width="1024" height="80"></canvas>
+
+    <!-- Shown by controller-role.js: the sound is on another device -->
+    <div class="remote-tab" id="remoteTab" hidden>
+      <button type="button" class="remote-tab-open" id="remoteTabOpen" data-i18n-title="devices.indicator_title" title="Controlling another device — open to disconnect">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" /><line x1="2" y1="20" x2="2.01" y2="20" /></svg>
+        <span data-i18n="devices.sound_on">Sound is on</span>
+        <b data-remote-name></b>
+      </button>
+      <button type="button" class="remote-tab-close" id="remoteTabClose" data-i18n-title="devices.disconnect" title="Disconnect" aria-label="Disconnect">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    
+    <div class="player-progress">
+      <span class="time" id="playerTimeCur">0:00</span>
+      <div class="bar" id="playerBar_bar">
+        <div class="buffered-layer" id="playerBar_buffered"></div>
+        <div class="fill" id="playerBar_fill"></div>
+        <div class="handle" id="playerBar_handle"></div>
+        <div class="seek-thumb" id="seekThumb" hidden></div>
+        <div class="seek-tip" id="seekTip">0:00</div>
+      </div>
+      <span class="time" id="playerTimeDur">0:00</span>
+    </div>
+
+    <!-- Mobile-only expand pill (hidden on desktop via CSS) -->
+    <button class="player-expand-toggle" id="playerExpandToggle" data-i18n-title="player.expand" title="Expand player" aria-label="Expand player" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 15l6-6 6 6" />
+      </svg>
+    </button>
+
+    <div class="player-now">
+      <div class="player-cover" id="playerCover">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:var(--fg-mute)">
+          <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+      </div>
+      <div class="player-track-info">
+        <div class="player-track-title" id="playerTitle">—</div>
+        <div class="player-track-sub" id="playerSub" data-i18n="player.nothing_plays">nothing is playing</div>
+        <div class="player-track-album" id="playerAlbum" hidden></div>
+      </div>
+    </div>
+
+    <div class="player-controls">
+      <div class="player-ctrl-left"></div>
+      <div class="player-buttons">
+        <button class="player-btn" id="playerPrev" data-i18n-title="player.prev" title="Previous">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6v12M8 12l12-7v14z" fill="currentColor" />
+          </svg>
+        </button>
+        <button class="player-btn primary" id="playerPlay" title="Play/Pause (Space)">
+          <div class="loading-spinner"></div>
+          <svg id="playerPlayIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M8 5v14l11-7-11-7z" fill="currentColor" />
+          </svg>
+        </button>
+        <button class="player-btn" id="playerNext" data-i18n-title="player.next" title="Next">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M18 6v12M16 12L4 5v14z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+      <div class="player-ctrl-right"></div>
+    </div>
+
+    <div class="player-volume">
+      <button class="player-btn player-mode-btn player-expand-toggle-desktop" id="playerExpandToggleDesktop" data-i18n-title="player.expand" title="Expand player" aria-label="Expand player" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 15l6-6 6 6" />
+        </svg>
+      </button>
+
+      <div class="player-actions">
+        <!-- Play mode: the button only opens the labelled menu below (no cycling).
+             Reuses .player-search-wrap for the popup styling and z-index. -->
+        <div class="player-search-wrap player-mode-wrap" id="playerModeWrap">
+          <button class="player-btn player-action-btn player-mode-btn" id="playerMode" data-i18n-title="player.mode_next" title="Play in order" data-mode="next">
+            <svg class="icon-mode icon-mode-next" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h11" />
+              <path d="M12 7l5 5-5 5" />
+              <path d="M19 7v10" />
+            </svg>
+            <svg class="icon-mode icon-mode-shuffle" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+            </svg>
+            <svg class="icon-mode icon-mode-repeat" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+            <svg class="icon-mode icon-mode-repeat-one" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+            <svg class="icon-mode icon-mode-reverse" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H8" />
+              <path d="M12 7l-5 5 5 5" />
+              <path d="M5 7v10" />
+            </svg>
+            <svg class="icon-mode icon-mode-stop-one" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+            </svg>
+          </button>
+          <div class="player-search-popup player-mode-popup" id="playerModePopup">
+            <button class="player-search-menu-item" type="button" data-play-mode="next">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h11" />
+                <path d="M12 7l5 5-5 5" />
+                <path d="M19 7v10" />
+              </svg>
+              <span data-i18n="player.mode_next">Play in order</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-play-mode="reverse">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H8" />
+                <path d="M12 7l-5 5 5 5" />
+                <path d="M5 7v10" />
+              </svg>
+              <span data-i18n="player.mode_reverse">Play in reverse</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-play-mode="shuffle">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+              </svg>
+              <span data-i18n="player.mode_shuffle">Shuffle</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-play-mode="repeat">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+              <span data-i18n="player.mode_repeat">Repeat all</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-play-mode="repeat-one">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                <text x="12" y="15.5" fill="currentColor" stroke="none" font-size="9" font-weight="700" text-anchor="middle">1</text>
+              </svg>
+              <span data-i18n="player.mode_repeat_one">Repeat one</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-play-mode="stop-one">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+              </svg>
+              <span data-i18n="player.mode_stop_one">Stop after track</span>
+            </button>
+          </div>
+        </div>
+        <div class="player-search-wrap" id="playerSearchWrap">
+          <button class="player-btn player-action-btn" id="playerSearchTitle" data-i18n-title="action.find" title="Find" disabled>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div class="player-search-popup" id="playerSearchPopup">
+            <button class="player-search-menu-item" type="button" data-capability="search" data-player-search="artist">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
+              <span data-i18n="player.search_artist">Search by artist</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-capability="search" data-player-search="title">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+              <span data-i18n="player.search_title">Search by title</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-capability="search" data-player-search="album">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span data-i18n="player.search_album">Search by album</span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-capability="search" data-player-search="find">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span data-i18n="action.find_again">Find again</span>
+            </button>
+            <div class="player-search-divider" data-edition-feature="lab_advanced" data-player-search-divider aria-hidden="true"></div>
+            <button class="player-search-menu-item player-search-menu-item--semantic" type="button" data-edition-feature="lab_advanced" data-demo-lock data-player-semantic="semantic">
+              <span class="player-search-menu-badge">AI</span>
+              <span class="player-search-menu-text">
+                <span data-i18n="lab.vectors.semantic">Semantic</span>
+                <small data-i18n="lab.vectors.semantic_desc">Clusters by overall sound similarity</small>
+              </span>
+            </button>
+            <button class="player-search-menu-item player-search-menu-item--semantic" type="button" data-edition-feature="lab_advanced" data-demo-lock data-player-semantic="genre">
+              <span class="player-search-menu-badge">AI</span>
+              <span class="player-search-menu-text">
+                <span data-i18n="lab.vectors.genre">Genre</span>
+                <small data-i18n="lab.vectors.genre_desc">Groups by detected genre style</small>
+              </span>
+            </button>
+            <button class="player-search-menu-item player-search-menu-item--semantic" type="button" data-edition-feature="lab_advanced" data-demo-lock data-player-semantic="mood">
+              <span class="player-search-menu-badge">AI</span>
+              <span class="player-search-menu-text">
+                <span data-i18n="lab.vectors.mood">Mood</span>
+                <small data-i18n="lab.vectors.mood_desc">Sorts by emotional vibe (sad/chill/dark/energetic)</small>
+              </span>
+            </button>
+          </div>
+        </div>
+        <button class="player-btn player-action-btn player-timer-btn player-timer-solo" id="playerTimerStart" data-i18n-title="player.timer.start_title" title="Start playback by timer" aria-label="Start playback by timer">
+          <svg class="ptimer-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M9 3h6" />
+            <path d="M10.5 10.5l4 2.5-4 2.5z" fill="currentColor" stroke-width="1" />
+          </svg>
+          <span class="ptimer-left" aria-hidden="true"></span>
+        </button>
+        <!-- Collapsed player: one alarm button, both timers behind a popup.
+             Reuses .player-search-wrap so it inherits the search menu's
+             open/close styling and z-index (above the equalizer). -->
+        <div class="player-search-wrap player-timer-wrap" id="playerTimerWrap">
+          <button class="player-btn player-action-btn player-timer-btn player-timer-menu-btn" id="playerTimerMenu" data-i18n-title="player.timer.menu_title" title="Playback timers" aria-label="Playback timers">
+            <svg class="ptimer-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="7" />
+              <path d="M12 10v3.5l2 1.2" />
+              <path d="M5 3 2.6 5.4" />
+              <path d="M19 3l2.4 2.4" />
+            </svg>
+            <span class="ptimer-left" aria-hidden="true"></span>
+          </button>
+          <div class="player-search-popup player-timer-popup" id="playerTimerPopup">
+            <button class="player-search-menu-item" type="button" data-timer-open="start">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M9 3h6" />
+                <path d="M10.5 10.5l4 2.5-4 2.5z" fill="currentColor" stroke-width="1" />
+              </svg>
+              <span data-i18n="player.timer.start_title">Start playback by timer</span>
+              <span class="ptimer-item-when" data-when="start"></span>
+            </button>
+            <button class="player-search-menu-item" type="button" data-timer-open="stop">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M9 3h6" />
+                <rect x="9.5" y="10.5" width="5" height="5" rx="1" fill="currentColor" stroke-width="1" />
+              </svg>
+              <span data-i18n="player.timer.stop_title">Stop playback by timer</span>
+              <span class="ptimer-item-when" data-when="stop"></span>
+            </button>
+          </div>
+        </div>
+        <div class="player-speed-wrap" id="playerSpeedWrap" data-edition-feature="speed" data-lock-mode="disable">
+          <button class="player-btn player-action-btn" id="playerSpeed" data-lock-keep title="Speed: 1.0x" style="font-family: var(--font-mono); font-size: 11px; font-weight: 700; width: 34px !important; color: var(--fg-mute); letter-spacing: -0.5px;">1.0x</button>
+          <div class="player-speed-popup">
+<span class="speed-value-live" data-speed-value-live>1.0x</span>
+<input type="range" class="speed-slider" id="playerSpeedSlider" data-speed-control min="0.25" max="3.0" step="0.01" value="1.0">
+            <button class="speed-fx-btn speed-fx-reverb" data-speed-fx="reverb" title="Reverb">Reverb</button>
+            <button class="speed-tape-btn" id="playerTapePitch" data-tape-pitch title="Tape pitch">Tape</button>
+            <button class="speed-reset-btn" id="playerSpeedReset">1x</button>
+          </div>
+        </div>
+        <button class="player-btn player-action-btn eq-toggle-btn player-queue-btn" id="playerQueue" type="button" data-queue-toggle data-i18n-title="player.queue" title="Queue" aria-label="Queue" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h9M3 18h9"/><path d="M16 12.5v7l5.5-3.5z" fill="currentColor"/></svg>
+        </button>
+        <button class="player-btn player-action-btn eq-toggle-btn" id="playerEqualizer" data-i18n-title="eq.title" title="Equalizer">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="2" y1="14" x2="6" y2="14"></line><line x1="10" y1="8" x2="14" y2="8"></line><line x1="18" y1="16" x2="22" y2="16"></line></svg>
+        </button>
+        <button class="player-btn player-action-btn" id="playerVideoQuality" data-i18n-title="player.video_quality" title="Video quality" style="font-family: var(--font-mono); font-size: 10px; font-weight: 700; width: 44px !important; color: var(--fg-mute);" hidden disabled>720</button>
+        <button class="player-btn player-action-btn player-18plus-btn" id="player18plus" data-i18n-title="player.mark_18plus" title="Mark 18+"
+          disabled>18+</button>
+        <button class="player-btn player-action-btn" id="playerDownloadMp3" data-i18n-title="player.download" title="Download MP3" disabled>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" />
+          </svg>
+        </button>
+        <button class="player-btn player-action-btn player-cover-toggle" id="playerCoverToggle" data-i18n-title="player.hide_cover" title="Hide cover" aria-label="Hide cover">
+          <svg class="icon-eye-open" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <svg class="icon-eye-closed" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+        </button>
+        <button class="player-btn player-action-btn player-timer-btn player-timer-solo" id="playerTimerStop" data-i18n-title="player.timer.stop_title" title="Stop playback by timer" aria-label="Stop playback by timer">
+          <svg class="ptimer-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M9 3h6" />
+            <rect x="9.5" y="10.5" width="5" height="5" rx="1" fill="currentColor" stroke-width="1" />
+          </svg>
+          <span class="ptimer-left" aria-hidden="true"></span>
+        </button>
+        <div class="player-bitrate" id="playerBitrate" title="Bitrate">---</div>
+      </div>
+
+      <div class="vol-row">
+        <!-- Wrapper travels with the mute button when mobile layout relocates it -->
+        <div class="player-mute-wrap" id="playerMuteWrap">
+          <button class="player-btn player-mode-btn" id="btnMute" data-i18n-title="player.mute" title="Mute/Unmute">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" id="playerMuteIcon">
+              <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                fill="currentColor" />
+            </svg>
+          </button>
+          <!-- Mobile/remote fallback: vertical volume popup shown when the horizontal bar does not fit -->
+          <div class="player-vol-popup">
+            <span class="vol-popup-value" id="playerVolValue">100%</span>
+            <input type="range" class="vol-slider" id="playerVolSlider" min="0" max="1" step="0.01" value="1">
+            <button class="vol-mute-btn" id="playerVolMute" data-i18n-title="player.mute" title="Mute/Unmute">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" id="playerVolMuteIcon">
+                <path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"
+                  fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="vol-bar" id="volBar">
+          <div class="fill" id="volFill" style="width: 100%"></div>
+          <div class="seek-tip" id="volTip"></div>
+        </div>
+      </div>
+      <button class="player-btn player-action-btn player-video-fullscreen-btn" id="playerVideoFullscreen" data-i18n-title="player.video_fullscreen" title="Fullscreen" aria-label="Fullscreen" hidden disabled>
+        <svg class="icon-fullscreen-enter" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+          <path d="M16 3h3a2 2 0 0 1 2 2v3"/>
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3"/>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        <svg class="icon-fullscreen-exit" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+          <path d="M16 3v3a2 2 0 0 0 2 2h3"/>
+          <path d="M8 21v-3a2 2 0 0 0-2-2H3"/>
+          <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dual audio elements for overlap playback (dual-audio).
+       One plays current track, second preloads next.
+       Keeps media session alive on mobile. -->
+  <audio id="audio" crossorigin="anonymous" preload="none"></audio>
+  <audio id="audioB" crossorigin="anonymous" preload="none"></audio>
+
+  <!-- Fullscreen canvas for special effects -->
+  <canvas id="overlayVisualizer" class="overlay-visualizer" hidden></canvas>
+
+  <script type="module">
+    import { init as initBgAmbient } from '/static/js/bg-ambient.js';
+    initBgAmbient();
+  </script>
+  <!-- Runs before the module graph so gated tabs never flash in late. -->
+  <script src="/static/js/gate-boot.js"></script>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+
+</html>

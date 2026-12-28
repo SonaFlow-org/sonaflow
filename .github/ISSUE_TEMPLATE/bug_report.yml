@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Security issues go to **Security → Report a vulnerability**, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown under Admin → System, or the image tag you run.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker (ghcr.io image)
+        - Docker (built from source)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Browser and device
+      placeholder: "Chrome 142 on Android, installed as an app"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Server log lines (docker logs sonaflow) or the browser console, if any.
+      render: text

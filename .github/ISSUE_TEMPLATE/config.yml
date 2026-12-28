@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help with setup
+    url: https://github.com/SonaFlow-org/sonaflow/discussions
+    about: Ask in Discussions; issues are for bugs and ideas.
+  - name: Documentation
+    url: https://sonaflow.org/help/
+    about: Setup, reverse proxy, plugins, FAQ.
+  - name: Partnerships and business
+    url: mailto:hello@sonaflow.org
+    about: hello@sonaflow.org

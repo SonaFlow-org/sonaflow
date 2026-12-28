@@ -1,0 +1,309 @@
+/* =========================================================
+   Layout & Background Effects
+   ========================================================= */
+
+.bg-static {
+  position: fixed; inset: 0; z-index: -4;
+  background: #07090b url('/static/img/bg-ambient.webp') center/cover no-repeat;
+  pointer-events: none;
+}
+
+/* Subtle noise texture */
+.bg-grain {
+  position: fixed; inset: 0; pointer-events: none; z-index: -2;
+  /* Normal blend at the brightness overlay(0.035) produced on this dark ground:
+     overlay needed a destination read over the whole screen every frame. */
+  opacity: 0.006;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0 0.8 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Soft glow under search */
+.bg-glow {
+  position: fixed;
+  top: -20vh; left: 50%;
+  width: 120vw; height: 80vh;
+  transform: translateX(-50%);
+  /* The softness lives in the gradient stops. A filter: blur here made the
+     animated layer a ~5 Mpx render surface re-blurred on every frame. */
+  background: radial-gradient(ellipse at center,
+    rgba(25, 227, 177, 0.12) 0%,
+    rgba(25, 227, 177, 0.07) 25%,
+    rgba(25, 227, 177, 0.03) 45%,
+    transparent 68%);
+  pointer-events: none;
+  z-index: -3;
+  animation: glow-drift 14s ease-in-out infinite alternate;
+  transition: opacity 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+  opacity: 1;
+}
+
+/* Cover backdrop for LAB local playback (streaming off). Sits above the static
+   background layers but below content, so the player chrome stays visible. */
+#bgCover {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+#bgCover.is-active { opacity: 1; }
+/* A layer, not only a filter: power saving switches filters off, and a light cover left the text unreadable */
+#bgCover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 9, 11, 0.45);
+}
+body.power-save:is(.ps-blur, .ps-glow) #bgCover::after { background: rgba(7, 9, 11, 0.84); }
+#bgCover .bgcover-blur {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.4) brightness(0.38);
+  transform: scale(1.18);
+}
+#bgCover .bgcover-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(64vmin, 78%);
+  max-height: 72%;
+  object-fit: contain;
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  opacity: 0.4;
+}
+body.power-save #bgCover .bgcover-blur {
+  filter: brightness(0.4);
+  transform: none;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 24px 120px;
+}
+
+.search-wrap {
+  position: sticky;
+  top: 60px;
+  z-index: 8;
+  margin-bottom: 0;
+}
+
+/* View switching and hidden elements */
+[hidden], .view[hidden] { display: none !important; }
+
+/* Spacer that pushes items to the right */
+.topbar-spacer { flex: 1; }
+
+/* Body lock */
+html.drawer-open,
+body.drawer-open,
+html.player-expanded,
+body.player-expanded {
+  overflow: hidden !important;
+  height: 100% !important;
+  overscroll-behavior: none;
+}
+
+/* Add body padding when player active */
+body.player-active { padding-bottom: 76px; }
+
+body.player-video-mode #bgAmbientCanvas,
+body.player-video-mode .bg-glow,
+body.player-video-mode .overlay-visualizer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.player-video-mode .bg-grain {
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  background: linear-gradient(180deg, rgba(7, 9, 11, 0.34), rgba(5, 7, 10, 0.56)) !important;
+}
+
+body.player-video-mode .topbar,
+body.player-video-mode .main,
+body.player-video-mode .player-bar,
+body.player-video-mode .scroll-btns {
+  transition: opacity .28s ease, filter .28s ease;
+}
+
+body.player-video-focus .main,
+body.player-video-focus .scroll-btns,
+body.player-video-focus .bg-grain {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.is-fullscreen.player-video-overlay-ui .main,
+body.is-fullscreen.player-video-overlay-ui .scroll-btns,
+body.is-fullscreen.player-video-overlay-ui .bg-grain {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.is-fullscreen.player-video-focus .topbar,
+body.is-fullscreen.player-video-focus .player-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.player-video-focus,
+body.player-video-focus * {
+  cursor: none !important;
+}
+
+body.player-video-focus .main,
+body.is-fullscreen.player-video-focus .topbar,
+body.is-fullscreen.player-video-focus .player-bar {
+  filter: blur(7px);
+}
+
+/* Power save mode settings */
+body.power-save.ps-animations *,
+body.power-save.ps-animations *::before,
+body.power-save.ps-animations *::after {
+  animation: none !important;
+}
+
+body.power-save.ps-blur *,
+body.power-save.ps-blur *::before,
+body.power-save.ps-blur *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.power-save.ps-blur.player-video-focus .topbar,
+body.power-save.ps-blur.player-video-focus .main,
+body.power-save.ps-blur.player-video-focus .player-bar {
+  filter: none !important;
+}
+
+body.power-save.ps-glow *,
+body.power-save.ps-glow *::before,
+body.power-save.ps-glow *::after {
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  mix-blend-mode: normal !important;
+}
+
+/* Active playing track border */
+body.power-save .track.is-playing .track-cover {
+  box-shadow: 0 0 0 2px var(--accent) !important;
+}
+
+body.power-save.ps-blur .player-bar,
+body.power-save.ps-blur .topbar,
+body.power-save.ps-blur .nav-tabs,
+body.power-save.ps-blur .nav-tab.active,
+body.power-save.ps-blur .search,
+body.power-save.ps-blur .popover-select,
+body.power-save.ps-blur .custom-select-dropdown,
+body.power-save.ps-blur .modal-backdrop,
+body.power-save.ps-blur .alert,
+body.power-save.ps-blur .scroll-btns button,
+body.power-save.ps-blur .settings-drawer,
+body.power-save.ps-blur .drawer-backdrop,
+body.power-save.ps-blur .charts-country-panel,
+body.power-save.ps-blur .admin-panel-wrapper,
+body.power-save.ps-blur .admin-card,
+body.power-save.ps-blur .admin-modal,
+body.power-save.ps-blur .admin-input-small,
+body.power-save.ps-blur .admin-input-select {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.power-save.ps-blur .topbar {
+  background: #07090b !important;
+}
+
+body.power-save.ps-blur .nav-tabs {
+  background: #10161d !important;
+}
+
+body.power-save.ps-blur .nav-tab.active {
+  background: #1a222b !important;
+}
+
+body.power-save.ps-blur .player-bar {
+  background: #07090b !important;
+}
+
+body.power-save.ps-blur {
+  --surface: #161c23;
+  --surface-hi: #1e262f;
+}
+
+body.power-save.ps-blur .search,
+body.power-save.ps-blur .result-tab,
+body.power-save.ps-blur .result-group,
+body.power-save.ps-blur .result-group-head,
+body.power-save.ps-blur .track:not(.is-selected):hover,
+body.power-save.ps-blur .lib-tab,
+body.power-save.ps-blur .lib-folder-tab,
+body.power-save.ps-blur .lib-search-wrap,
+body.power-save.ps-blur .lib-empty,
+body.power-save.ps-blur .drawer-item,
+body.power-save.ps-blur .settings-burger,
+body.power-save.ps-blur .btn,
+body.power-save.ps-blur .popover-select,
+body.power-save.ps-blur .custom-select-btn,
+body.power-save.ps-blur .custom-select-dropdown,
+body.power-save.ps-blur .admin-input-small,
+body.power-save.ps-blur .admin-input-select {
+  background-color: #111820 !important;
+  background-image: none !important;
+}
+
+body.power-save.ps-blur .admin-panel-wrapper .drawer-item {
+  background-color: transparent !important;
+}
+
+body.power-save.ps-glow .bg-glow,
+body.player-idle.power-save .bg-glow {
+  filter: none !important;
+  animation: none !important;
+  background: radial-gradient(ellipse at center, rgba(25, 227, 177, 0.06), transparent 75%) !important;
+  will-change: auto !important;
+  opacity: 0.5 !important;
+}
+
+body.player-idle:not(.power-save) .bg-glow {
+  opacity: 0.4;
+  animation-play-state: paused;
+}
+body.power-save.ps-glow .bg-grain,
+body.player-idle .bg-grain {
+  display: none !important;
+}
+body.player-video-mode .bg-grain {
+  display: block !important;
+}
+body.power-save.ps-blur.player-video-mode .bg-grain {
+  display: none !important;
+}
+/* Hide animated background in power save if disabled */
+body.power-save.ps-bg_ambient #bgAmbientCanvas {
+  display: none !important;
+}
+
+/* Hide visualizer completely in power save if disabled */
+body.power-save.ps-visualizers #playerVisualizer,
+body.power-save.ps-visualizers #overlayVisualizer {
+  display: none !important;
+}
+/* Paused: transparent, not display:none. A hidden worker canvas keeps showing its
+   last pre-pause frame on resume until a new one lands (a flash of full bars). */
+body.player-idle:not(.player-fading) #playerVisualizer:not(.is-active.is-hold),
+body.player-idle:not(.player-fading) #overlayVisualizer {
+  opacity: 0 !important;
+}

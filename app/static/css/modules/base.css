@@ -1,0 +1,134 @@
+/* =========================================================
+   Base & Variables
+   ========================================================= */
+
+:root {
+  /* Palette: Charcoal + Cyan-teal accent */
+  --bg-0: #07090b;
+  --bg-1: #0b0e12;
+  --bg-2: #12171d;
+  --bg-3: #1a2128;
+  --bg-layer-2: var(--bg-2);
+  --surface: rgba(22, 28, 35, 0.72);
+  --surface-hi: rgba(30, 38, 47, 0.82);
+  --border: rgba(255, 255, 255, 0.06);
+  --border-hi: rgba(255, 255, 255, 0.12);
+
+  --fg: #e7edf2;
+  --fg-dim: #9aa5b1;
+  --fg-mute: #7f8b98;
+
+  --accent: #19e3b1;          /* main accent */
+  --accent-2: #3aa8ff;         /* secondary accent */
+  --danger: #ff5a6e;
+  --warn: #ffb347;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+
+  /* Interface scale. Everything is sized in px, so zoom is the only knob that
+     shrinks paddings and controls along with the text. Set from JS. */
+  --ui-scale: 1;
+
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+
+  /* Typography */
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+               "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+}
+
+* { 
+  box-sizing: border-box; 
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent selection on UI elements while allowing it on text content */
+.btn, .player-btn, .nav-tab, .search-btn {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Edition gating runs in JS once the markup exists, so anything it can hide must
+   start hidden — otherwise API keys and other server-only controls appear for a
+   moment when the admin panel renders and are pulled away again. applyEditionGates
+   stamps data-gate-checked on every element it has decided about. */
+/* Decided by the server (see main.py): the header tabs never flash in, because
+   nothing has to run for them to be hidden. The gate below still owns the rest,
+   and clears these when a plugin turns the capability on. */
+[data-sf-off~="search"] .nav-tab[data-tab="search"],
+[data-sf-off~="charts"] .nav-tab[data-tab="charts"] {
+  display: none;
+}
+
+[data-edition-feature]:not([data-gate-checked]),
+[data-pro-lock]:not([data-gate-checked]),
+[data-server-only]:not([data-gate-checked]),
+[data-capability]:not([data-gate-checked]) {
+  display: none !important;
+}
+
+html {
+  zoom: var(--ui-scale);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-0);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+:where(
+  .text-mute,
+  .hint,
+  .table-wrap-hint,
+  .drawer-hint,
+  .admin-card-subtitle,
+  .system-table .col-desc,
+  .modal-dialog p,
+  .lib-subtitle
+) {
+  text-align: justify;
+  text-align-last: left;
+  text-justify: inter-word;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.bg-base {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(25, 227, 177, 0.08), transparent 60%),
+    radial-gradient(900px 600px at 5% 10%, rgba(58, 168, 255, 0.07), transparent 60%),
+    linear-gradient(180deg, var(--bg-0) 0%, #05070a 100%);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.15); }
+
+/* Rights the admin took from this account (user-rights.js) */
+body.no-upload #optUploadBtn,
+body.no-download .btn-download,
+body.no-download .btn-dl-settings,
+body.no-download #playerDownloadMp3,
+body.no-mark-18plus .lib-18plus,
+body.no-mark-18plus .lib-fgr-18plus,
+body.no-mark-18plus #player18plus {
+  display: none !important;
+}

@@ -1,0 +1,79 @@
+/* Static waveform inside the seek bar (js/player/waveform.js). The canvas sits
+   centred on the 3 px groove and takes over as the progress display while
+   `.has-wave` is on; the groove, gloss and fill step aside, the handle, the
+   buffered layer and the tooltips stay. */
+
+.player-progress .bar {
+  --wave-h: 26px;
+  --wave-feather: 14px;
+}
+
+.player-progress .bar .wave-canvas {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: var(--wave-h);
+  margin-top: calc(var(--wave-h) / -2);
+  display: none;
+  pointer-events: none;
+}
+
+.player-progress .bar.has-wave .wave-canvas { display: block; }
+
+/* The lit wave sits in a window whose right edge is the playhead, plus a
+   feather that fades the light in just ahead of it. progress-motion.js slides
+   the window and slides the canvas back inside it, on the compositor. */
+.player-progress .bar .wave-played {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: calc(100% + var(--wave-feather));
+  height: var(--wave-h);
+  margin-top: calc(var(--wave-h) / -2);
+  overflow: hidden;
+  display: none;
+  pointer-events: none;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--wave-feather)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--wave-feather)), transparent);
+}
+
+.player-progress .bar.has-wave .wave-played { display: block; }
+
+.player-progress .bar .wave-played .wave-canvas {
+  top: 0;
+  width: calc(100% - var(--wave-feather));
+  height: 100%;
+  margin-top: 0;
+  will-change: transform;
+}
+
+/* The canvas is taller than the groove it sits on, so while the player is off
+   screen its top and bottom lobes would hang over the edge. */
+.player-bar:not(.is-visible) .wave-canvas,
+.player-bar:not(.is-visible) .wave-played { display: none; }
+
+.player-progress .bar.has-wave,
+.player-progress:hover .bar.has-wave,
+.player-progress .bar.has-wave.dragging {
+  height: 3px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.player-progress .bar.has-wave::after { display: none; }
+.player-progress .bar.has-wave .fill { display: none; }
+.player-progress .bar.has-wave .buffered-layer { opacity: 0.35; }
+
+/* The Waveform visualizer keeps its picture while paused (bridge sets is-hold). */
+body.player-idle:not(.player-fading) #playerVisualizer.is-active.is-hold {
+  display: block !important;
+}
+
+@media (max-width: 620px) {
+  .player-progress .bar { --wave-h: 22px; }
+  .player-progress .bar.has-wave,
+  .player-progress:hover .bar.has-wave,
+  .player-progress .bar.has-wave.dragging { height: 4px; }
+}

@@ -1,0 +1,667 @@
+/* =========================================================
+   Search & Tracks Results
+   ========================================================= */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.search:focus-within {
+  border-color: rgba(25, 227, 177, 0.45);
+  box-shadow: 0 0 0 3px rgba(25, 227, 177, 0.12), var(--shadow-lg);
+}
+
+.search-icon { color: var(--fg-dim); flex-shrink: 0; }
+
+#searchInput {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  padding: 14px 0;
+  letter-spacing: -0.01em;
+}
+
+#searchInput::placeholder { color: var(--fg-mute); }
+
+.search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(25, 227, 177, 0.48);
+  background: linear-gradient(180deg, rgba(25, 227, 177, 0.24), rgba(25, 227, 177, 0.12));
+  color: #a7ffe6;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform .06s ease, background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.search-btn:hover {
+  background-color: rgba(25, 227, 177, 0.08);
+  border-color: rgba(25, 227, 177, 0.7);
+  color: var(--fg);
+}
+.search-btn:active { transform: translateY(1px); }
+
+.search-limit-wrap {
+  display: flex;
+  align-items: center;
+  margin-left: 4px;
+}
+
+.track-block-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--danger);
+  opacity: 0.8;
+  margin-right: 6px;
+}
+
+.track.is-blocked .track-cover { opacity: 0.55; }
+
+#searchLimitSelect {
+  width: 72px;
+  height: 42px;
+  border-radius: 12px;
+  background-position: right 8px center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 13px;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.search-btn kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(25, 227, 177, 0.18);
+}
+
+@media (max-width: 620px) {
+  .search-limit-wrap {
+    margin-left: 2px;
+  }
+  #searchLimitSelect {
+    width: 60px;
+    height: 44px; /* match mobile search-btn height */
+    font-size: 12px;
+    padding-right: 24px;
+    background-position: right 4px center;
+  }
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--fg-mute);
+  padding-left: 6px;
+}
+
+/* Result tabs */
+.result-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.result-tabs[hidden] { display: none; }
+
+.result-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-dim);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  user-select: none;
+}
+.result-tab:hover { color: var(--fg); border-color: var(--border-hi); }
+
+.search-refresh-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.search-refresh-tab:hover { color: var(--fg); border-color: var(--border-hi); }
+.search-refresh-tab:active { transform: translateY(1px); }
+
+.result-tab.active {
+  background: rgba(25, 227, 177, 0.15);
+  border-color: rgba(25, 227, 177, 0.5);
+  color: var(--accent);
+}
+
+.result-tab .tab-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  min-width: 20px;
+  text-align: center;
+}
+.result-tab.active .tab-count {
+  background: rgba(25, 227, 177, 0.2);
+}
+
+.result-tab[data-state="error"] {
+  color: var(--danger);
+  opacity: 0.7;
+}
+.result-tab[data-state="empty"] {
+  opacity: 0.5;
+}
+.result-tab[data-state="loading"] {
+  opacity: 0.6;
+}
+.tab-count-loading {
+  opacity: 0.5;
+  animation: tab-pulse 1.2s ease-in-out infinite;
+}
+@keyframes tab-pulse {
+  0%, 100% { opacity: 0.3; }
+  50%       { opacity: 0.8; }
+}
+
+/* Results (groups and tracks) */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Lists that carry a horizontal page swipe: claim the horizontal axis so the
+   browser scrolls vertically only, instead of racing the gesture. */
+#libList, #playlistContent, #chartsContent, #results {
+  touch-action: pan-y;
+}
+
+.result-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.result-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.result-group-head .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(25, 227, 177, 0.6);
+}
+
+.result-group-title {
+  margin: 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+
+.result-group-meta {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+
+.result-group[data-error] .dot { background: var(--danger); box-shadow: 0 0 8px rgba(255, 90, 110, 0.55); }
+.result-group[data-empty] .dot { background: var(--fg-mute); box-shadow: none; }
+
+.load-more-btn {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 12px 16px 14px;
+  padding: 10px 0;
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-sm);
+  color: var(--fg-dim);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.load-more-btn:hover:not(:disabled) {
+  background: rgba(25, 227, 177, 0.07);
+  border-color: rgba(25, 227, 177, 0.3);
+  color: var(--accent);
+}
+.load-more-btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.tracks {
+  display: flex;
+  flex-direction: column;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: 48px auto 1fr auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background .12s ease;
+}
+.track:last-child { border-bottom: 0; }
+.track:hover { background: rgba(255, 255, 255, 0.025); }
+
+.track-cover {
+  position: relative;
+  width: 48px; height: 48px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #1b2430, #0e141a);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg-mute);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.track-cover img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.track-cover .cover-placeholder {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 21%;
+  color: color-mix(in srgb, var(--accent) 42%, var(--fg-mute));
+  background:
+    radial-gradient(circle at 35% 30%, rgba(25, 227, 177, 0.12), transparent 42%),
+    linear-gradient(135deg, var(--bg-3), var(--bg-1));
+  opacity: 0.86;
+  z-index: 0;
+}
+
+.track-cover.cover-loading .cover-placeholder {
+  animation: cover-placeholder-pulse 1.8s ease-in-out infinite;
+}
+
+body.ps-animations .track-cover.cover-loading .cover-placeholder {
+  animation: none;
+}
+
+/* Play overlay hover & active state */
+.track-cover .play-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity .15s ease;
+  color: var(--accent);
+  z-index: 2;
+}
+.track-cover:hover .play-overlay,
+.track.is-playing .track-cover .play-overlay { opacity: 1; }
+
+.track.is-playing .track-cover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.track.is-playing .track-title { color: var(--accent); }
+
+/* Play-overlay states */
+.track.is-playing .play-overlay,
+.track.is-loading .play-overlay {
+  opacity: 1 !important;
+}
+
+/* Icon toggles inside play overlay */
+.track .loading-spinner,
+.track .eq-bars,
+.track .icon-play,
+.track .icon-pause {
+  display: none !important;
+}
+
+/* Default play state */
+.track:not(.is-playing):not(.is-loading):hover .icon-play {
+  display: block !important;
+}
+
+/* Two looks of a cover: the new one, and the classic with body.covers-classic
+   (sf_cover_new off). body.covers-still (sf_cover_motion off) stops either. */
+
+/* Loading state: the new look runs its light faster, the spinner is for the rest */
+body:is(.covers-classic, .covers-still) .track.is-loading .loading-spinner { display: block !important; }
+@media (prefers-reduced-motion: reduce) {
+  .track.is-loading .loading-spinner { display: block !important; }
+}
+/* Like the play button: a load looks alive with power save stopping other animations. */
+body.power-save.ps-animations .track.is-loading .loading-spinner {
+  animation: spin 0.8s linear infinite !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.covers-classic, .covers-still) .track.is-loading .play-overlay { opacity: 0 !important; }
+}
+body:not(.covers-classic) .explorer-item.track.is-loading .icon,
+body.covers-still .explorer-item.track.is-loading .icon { animation: none; }
+
+/* Classic playing state: bars over a dimmed picture */
+body.covers-classic .track.is-playing:not(.is-paused):not(.is-loading) .eq-bars { display: inline-flex !important; }
+
+/* New playing state: the picture stays bright, a light runs round its frame and the
+   beat gives it a push (cover-beat.js). A control is a small glass disc. */
+@keyframes cover-spin { to { transform: rotate(360deg); } }
+
+body:not(.covers-classic) .track:is(.is-playing, .is-loading) :is(.track-cover, .icon)::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(from 210deg, #0b5a47, var(--accent) 22%, #d8fff4 30%, #46b8ff 40%, #143b57 58%, #0b5a47);
+  animation: cover-spin 3.6s linear infinite;
+}
+/* The light turns under the picture and shows only round its edge: moved by the
+   compositor alone, a mask or an animated gradient repaints every frame. */
+body:not(.covers-classic) .track:is(.is-playing, .is-loading) :is(.track-cover, .icon) > :is(img, .cover-placeholder) {
+  inset: 2px;
+  z-index: 1;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  border-radius: calc(var(--radius-sm) - 2px);
+}
+@media (hover: none), (pointer: coarse) {
+  body.power-save:not(.covers-classic) .track.is-playing :is(.track-cover, .icon)::before { animation: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  body.power-save.ps-animations:not(.covers-classic, .covers-still) .track.is-playing :is(.track-cover, .icon)::before { animation: cover-spin 3.6s linear infinite !important; }
+  body.power-save:not(.covers-classic) .track.is-playing.is-paused :is(.track-cover, .icon)::before { animation-play-state: paused !important; }
+}
+body:not(.covers-classic) .track.is-playing.is-paused :is(.track-cover, .icon)::before { animation-play-state: paused; opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.covers-classic) .track.is-playing.is-playing :is(.track-cover, .icon)::before { animation: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.covers-classic, .covers-still) .track.is-loading.is-loading.is-loading :is(.track-cover, .icon)::before {
+    animation: cover-spin 1.4s linear infinite !important;
+    animation-play-state: running !important;
+    opacity: 1;
+  }
+}
+body.covers-still .track:is(.is-playing, .is-loading) :is(.track-cover, .icon)::before { animation: none !important; }
+body:not(.covers-classic) .track.is-playing.is-playing :is(.track-cover, .icon),
+body:not(.covers-classic) .track.is-loading.is-loading :is(.track-cover, .icon) {
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(25, 227, 177, 0.3), 0 0 10px 0 rgba(25, 227, 177, 0.22) !important;
+  outline: 0;
+}
+body:not(.covers-classic) .track.is-playing :is(.track-cover, .icon) .play-overlay { background: none; z-index: 4; }
+body:not(.covers-classic) .track.is-playing .play-overlay :is(.icon-pause, .icon-play, .eq-bars) {
+  box-sizing: content-box;
+  background: rgba(6, 10, 14, 0.66);
+}
+body:not(.covers-classic) .track.is-playing .play-overlay :is(.icon-pause, .icon-play) { width: 16px; height: 16px; padding: 5px; border-radius: 50%; color: #fff; }
+body:not(.covers-classic) .track.is-playing .play-overlay .eq-bars { height: 12px; padding: 5px 6px; border-radius: 8px; }
+body:not(.covers-classic) .track.is-playing:not(.is-paused):not(.is-loading):hover .icon-pause { display: block !important; }
+/* Without motion the bars tell the playing row. */
+body.covers-still .track.is-playing:not(.is-paused):not(.is-loading):not(:hover) .eq-bars { display: inline-flex !important; }
+@media (hover: none), (pointer: coarse) {
+  body.power-save .track.is-playing:not(.is-paused):not(.is-loading) .eq-bars { display: inline-flex !important; }
+  body.power-save:not(.covers-classic) .track.is-playing:not(.is-paused):not(.is-loading) .icon-pause { display: none !important; }
+}
+
+/* Paused state */
+.track.is-playing.is-paused:not(:hover) .icon-pause,
+.track.is-playing.is-paused:hover .icon-play {
+  display: block !important;
+}
+
+/* Equalizer indicator */
+.eq-bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 14px;
+}
+.eq-bars span {
+  width: 3px;
+  background: var(--accent);
+  animation: eq 1s ease-in-out infinite;
+}
+.eq-bars span:nth-child(1) { height: 40%; animation-delay: -.3s; }
+.eq-bars span:nth-child(2) { height: 80%; animation-delay: -.1s; }
+.eq-bars span:nth-child(3) { height: 60%; animation-delay: -.5s; }
+
+/* Three 3 px bars that never stop keep the compositor producing 60 fps for as
+   long as a track plays. Static bars mark the playing row just as clearly, so
+   power save always parks them: the ps-animations exemption ships enabled by
+   default and would otherwise keep this one animation burning on every phone. */
+body.power-save .eq-bars span {
+  animation: none;
+}
+/* The classic look on a computer moves them in steps too: a phone keeps them parked. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body.covers-classic.power-save .eq-bars span { animation: eq 1s steps(4, end) infinite !important; }
+  body.covers-classic.power-save .eq-bars span:nth-child(1) { animation-delay: -.3s !important; }
+  body.covers-classic.power-save .eq-bars span:nth-child(2) { animation-delay: -.1s !important; }
+  body.covers-classic.power-save .eq-bars span:nth-child(3) { animation-delay: -.5s !important; }
+}
+body.covers-still.covers-still .eq-bars span { animation: none !important; }
+/* A share guest's page keeps them moving, in steps: about 8 frames a second. */
+body.share-page.power-save .eq-bars span {
+  animation: eq 1s steps(4, end) infinite;
+}
+body.share-page.power-save .eq-bars span:nth-child(1) { animation-delay: -.3s; }
+body.share-page.power-save .eq-bars span:nth-child(2) { animation-delay: -.1s; }
+body.share-page.power-save .eq-bars span:nth-child(3) { animation-delay: -.5s; }
+
+.track-meta { min-width: 0; cursor: pointer; }
+
+.track-title {
+  font-weight: 500;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0; /* Ensures flex shrink */
+}
+
+.track-sub {
+  font-size: 12.5px;
+  color: var(--fg-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.track-time-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  min-width: 45px;
+}
+
+.track-duration {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.track-size {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--fg-mute);
+  opacity: 0.85;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.track-date {
+  font-size: 11px;
+  color: var(--fg-mute);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.track-actions { 
+  display: flex; 
+  gap: 10px;
+  flex-shrink: 0; 
+}
+
+/* Empty state / Error */
+.empty, .error-msg {
+  padding: 16px 18px;
+  font-size: 13px;
+  color: var(--fg-mute);
+}
+.error-msg { color: var(--danger); }
+
+.playlist-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Playlist: remove from queue button */
+#playlistContent {
+  gap: 0;
+}
+
+#playlistContent .track {
+  grid-template-columns: 40px 12px minmax(0, 1fr) auto auto;
+  padding: 6px 14px;
+}
+
+#playlistContent .track-storage-indicators {
+  display: flex;
+  justify-self: center;
+}
+
+#playlistContent .track-cover {
+  width: 40px;
+  height: 40px;
+}
+
+#playlistContent .track-meta,
+#playlistContent .track-title,
+#playlistContent .track-sub {
+  text-align: left;
+}
+
+#playlistContent .track.track-unavailable-offline {
+  opacity: 0.48;
+}
+
+#playlistContent .track.track-unavailable-offline [data-action="play"] {
+  cursor: not-allowed;
+}
+
+#playlistContent .track.track-unavailable-offline .play-overlay {
+  color: var(--fg-mute);
+}
+
+@media (min-width: 621px) {
+  #playlistContent .track {
+    grid-template-columns: 40px 12px minmax(0, 1fr) auto auto;
+    gap: 10px;
+  }
+}
+
+/* Reordering by a long press (playlist-drag.js) */
+@media (pointer: coarse) {
+  #playlistContent .track {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+:is(#playlistContent, #libList).is-reordering .track { transition: transform .18s cubic-bezier(.2, 0, 0, 1), opacity .16s; }
+:is(#playlistContent, #libList) .track.is-lifted { opacity: 0; }
+.pl-drag-ghost {
+  position: fixed;
+  z-index: 140;
+  pointer-events: none;
+  will-change: transform;
+}
+:is(#playlistContent, #libList).pl-drag-ghost .track {
+  border: 1px solid var(--border-hi);
+  border-radius: 12px;
+  background: var(--bg-2);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+.pl-drag-ghost.is-landing { transition: transform .17s cubic-bezier(.2, 0, 0, 1); }
+.pl-drag-edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 139;
+  width: 36px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.pl-drag-edge.is-left { left: 0; background: linear-gradient(90deg, var(--accent), transparent); }
+.pl-drag-edge.is-right { right: 0; background: linear-gradient(270deg, var(--accent), transparent); }
+.pl-drag-edge.is-available { opacity: 0.14; }
+.pl-drag-edge.is-available.is-hot { opacity: 0.45; transition-duration: .6s; }
+

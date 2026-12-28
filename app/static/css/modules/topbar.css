@@ -1,0 +1,383 @@
+/* =========================================================
+   Topbar & Brand
+   ========================================================= */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 14px 32px;
+  background: linear-gradient(180deg, rgba(7, 9, 11, 0.85), rgba(7, 9, 11, 0.55) 70%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity .15s ease;
+  flex-shrink: 0;
+}
+.brand:hover { opacity: 0.85; }
+
+.brand-icon { display: block; flex: 0 0 auto; border-radius: 50%; filter: drop-shadow(0 0 8px rgba(25, 227, 177, 0.35)); }
+.brand-name { font-size: 15px; white-space: nowrap; }
+.brand-accent { color: var(--accent); }
+
+
+/* Burger button */
+.settings-burger {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: all .2s ease;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-burger:hover {
+    background: var(--surface-hi);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.settings-burger[hidden] { display: none; }
+
+/* This device is a remote: lit steadily, nothing blinks (and nothing repaints). */
+#remoteIndicatorBtn {
+  background: var(--accent) !important;
+  border-color: var(--accent);
+  color: #04130e;
+}
+.settings-burger .remote-name { display: none; }
+@media (min-width: 900px) {
+  #remoteIndicatorBtn { width: auto; padding: 0 12px 0 10px; gap: 8px; }
+  .settings-burger .remote-name {
+    display: block;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 13px/1 inherit;
+    font-family: inherit;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  #remoteIndicatorBtn:hover { color: #04130e; filter: brightness(1.1); }
+}
+
+/* The same reminder where the eyes are when nothing is heard: a tab on the player. */
+.remote-tab {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 32px;
+  display: none;
+  align-items: stretch;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #04130e;
+  font-size: 12.5px;
+  line-height: 28px;
+}
+body.is-remote .player-bar.is-visible { border-top-color: var(--accent); }
+body.is-remote:not(.player-minimized) .player-bar.is-visible .remote-tab:not([hidden]) { display: flex; }
+.remote-tab button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.remote-tab-open { padding: 0 4px 0 11px; }
+.remote-tab-open b { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.remote-tab-close { padding: 0 10px 0 7px; opacity: .7; }
+.remote-tab-close:hover { opacity: 1; }
+@media (max-width: 620px) {
+  .remote-tab { left: 12px; bottom: 100%; border-radius: 10px 10px 0 0; }
+  .player-bar.is-expanded .remote-tab {
+    bottom: auto;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 14px;
+  }
+}
+
+.settings-burger:active { transform: scale(0.95); }
+
+/* Toggled on (help hint mode) — same accent treatment as hover, but sticky. */
+.settings-burger.active {
+  background: var(--surface-hi);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Eye icon states */
+.player-toggle-btn .eye-closed { display: none; }
+body.player-minimized .player-toggle-btn .eye-open { display: none; }
+body.player-minimized .player-toggle-btn .eye-closed { display: block; }
+body.player-minimized .player-toggle-btn { color: var(--accent); border-color: var(--accent); }
+
+.storage-sync-btn::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--bg-0);
+  background: transparent;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity .15s ease, transform .15s ease, background .15s ease;
+  pointer-events: none;
+}
+
+body.sf-server-offline .storage-sync-btn::after {
+  background: var(--warn);
+  opacity: 1;
+  transform: scale(1);
+}
+
+body.sf-server-unavailable .storage-sync-btn::after {
+  background: var(--danger);
+  opacity: 1;
+  transform: scale(1);
+}
+
+.storage-sync-btn.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* Free tier: sync is a Pro feature — button inert, not hidden */
+.storage-sync-btn:disabled,
+.storage-sync-btn.lock-disabled {
+  opacity: 0.4;
+  cursor: default;
+  color: var(--fg-mute);
+  border-color: var(--border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .storage-sync-btn:hover {
+    background: var(--surface-hi);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* Providers burger button (mobile only) */
+.providers-toggle {
+  display: none;
+}
+
+/* Navigation: topbar tabs */
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: 24px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  color: var(--fg-dim);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background .15s ease, color .15s ease;
+  position: relative;
+}
+
+.nav-tab:hover { color: var(--fg); }
+
+.nav-tab.active {
+  background: var(--surface-hi);
+  color: var(--fg);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset;
+}
+
+.nav-tab-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(25, 227, 177, 0.15);
+  color: var(--accent);
+  min-width: 18px;
+  height: 16px;
+  text-align: center;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.nav-tab-badge:not(:empty) { display: inline-flex; }
+
+/* Topbar: account menu */
+.topbar-user {
+  display: flex; align-items: center; gap: 6px;
+  flex-shrink: 0;
+}
+.topbar-user[hidden] { display: none; }
+
+.topbar-user-menu { position: relative; }
+
+.topbar-user-trigger {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 8px 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px; color: var(--fg-dim);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.topbar-user-trigger:hover {
+  border-color: var(--fg-mute);
+  background: var(--surface-hi);
+}
+.topbar-user-menu.is-open .topbar-user-trigger {
+  border-color: var(--accent);
+}
+.topbar-user-trigger svg:first-of-type { color: var(--fg-mute); flex-shrink: 0; }
+.topbar-user-chevron {
+  color: var(--fg-mute);
+  flex-shrink: 0;
+  transition: transform .15s;
+}
+.topbar-user-menu.is-open .topbar-user-chevron {
+  transform: rotate(180deg);
+}
+
+.topbar-user-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 160px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  z-index: 300;
+}
+.topbar-user-dropdown[hidden] { display: none !important; }
+
+.topbar-user-dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-mute);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+.topbar-user-dropdown-item svg { flex-shrink: 0; }
+.topbar-user-dropdown-item:hover {
+  color: var(--danger);
+  background: rgba(255,90,110,0.08);
+}
+
+.topbar-user-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px; color: var(--fg-dim);
+  cursor: default;
+}
+.topbar-user-chip svg { color: var(--fg-mute); flex-shrink: 0; }
+
+.topbar-logout-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg-mute);
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.topbar-logout-btn:hover {
+  border-color: rgba(255,90,110,0.5);
+  color: var(--danger);
+  background: rgba(255,90,110,0.06);
+}
+
+/* Admin badge (ADMIN label in topbar) */
+.topbar-badge {
+  background: rgba(255,90,110,0.15);
+  border: 1px solid rgba(255,90,110,0.3);
+  color: var(--danger);
+  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 20px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+
+/* Force hide player */
+body.player-minimized .player-bar { 
+  transform: translateY(110%) !important; 
+  box-shadow: none !important;
+}
+body.player-minimized { padding-bottom: 0px !important; }
+
+/* Opaque header when player expanded */
+body.player-expanded .topbar {
+  background: var(--bg-0) !important;
+  /* Opaque background: a backdrop blur under it is invisible per-frame work. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}

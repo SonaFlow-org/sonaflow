@@ -1,0 +1,15 @@
+<!-- Section: Charts -->
+<section class="admin-section" id="section-charts">
+  <div class="admin-section-header">
+    <h2 class="admin-section-title" data-i18n="charts.title">Chart</h2>
+    <button class="btn btn-ghost" id="chartsImportBtn" hidden>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span data-i18n="modules.import">Import module</span>
+    </button>
+    <input type="file" id="chartsImportFile" accept=".py,.zip" hidden>
+  </div>
+  <div class="table-wrap">
+    <div class="table-wrap-hint" data-i18n="charts.hint">Select top chart sources that will be available to users in the \</div>
+    <ul class="drawer-list" id="chartSourceListAdmin"></ul>
+  </div>
+</section>

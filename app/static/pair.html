@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0d12">
+  <title data-i18n="pair.title">Device login — SonaFlow</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+  <link rel="icon" type="image/webp" sizes="192x192" href="/static/img/brand-disc.webp">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-0);
+      color: var(--fg);
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .pair-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 36px 32px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .logo-mark { display: block; border-radius: 50%; filter: drop-shadow(0 0 10px rgba(25, 227, 177, 0.35)); }
+    .logo-name { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+    .logo-name span { color: var(--accent); }
+    .pair-msg {
+      font-size: 14px;
+      color: var(--fg-dim);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      min-height: 20px;
+    }
+    .pair-device {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+      margin-bottom: 18px;
+    }
+    .pair-btn { width: 100%; min-height: 44px; font-size: 14px; }
+    .pair-word {
+      font-family: var(--font-mono, monospace);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      margin: 14px 0 6px;
+    }
+    .pair-match { font-size: 12px; color: var(--fg-dim); line-height: 1.45; margin-bottom: 10px; }
+    .pair-ok { color: var(--accent); font-size: 15px; font-weight: 600; }
+    .pair-err { color: var(--danger); font-size: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="pair-card">
+    <div class="logo">
+      <img class="logo-mark" src="/static/img/brand-disc.webp" width="34" height="34" alt="">
+      <span class="logo-name">Sona<span>Flow</span></span>
+    </div>
+
+    <div class="pair-msg" id="msg" data-i18n="pair.checking">Checking…</div>
+    <div class="pair-word" id="word" hidden></div>
+    <div class="pair-match" id="match" hidden data-i18n="pair.match_hint">Approve only if this code matches the one on the device screen</div>
+    <div class="pair-device" id="device" hidden></div>
+    <button class="btn btn-primary pair-btn" id="confirmBtn" hidden data-i18n="pair.confirm_btn">Yes, log in on device</button>
+    <button class="btn btn-primary pair-btn" id="loginBtn" hidden data-i18n="pair.open_login">Open SonaFlow</button>
+  </div>
+
+  <script type="module">
+    import { L, translatePage } from '/static/js/modules/i18n.js';
+    import { fetchWithCsrf } from '/static/js/utils.js';
+
+    translatePage();
+    document.title = L('pair.title');
+
+    const msg = document.getElementById('msg');
+    const word = document.getElementById('word');
+    const match = document.getElementById('match');
+    const device = document.getElementById('device');
+    const confirmBtn = document.getElementById('confirmBtn');
+    const loginBtn = document.getElementById('loginBtn');
+    const code = new URLSearchParams(location.search).get('code') || '';
+
+    function fail(text) {
+      msg.textContent = text;
+      msg.classList.add('pair-err');
+      word.hidden = true;
+      match.hidden = true;
+      device.hidden = true;
+      confirmBtn.hidden = true;
+    }
+
+    loginBtn.addEventListener('click', () => { location.href = '/'; });
+
+    (async () => {
+      if (!code) { fail(L('pair.expired')); return; }
+
+      const me = await fetch('/auth/me').catch(() => null);
+      if (!me || me.status === 401) {
+        msg.textContent = L('pair.need_login');
+        loginBtn.hidden = false;
+        return;
+      }
+      if (!me.ok) { fail(L('pair.error')); return; }
+
+      const info = await fetch(`/auth/qr/info?code=${encodeURIComponent(code)}`).catch(() => null);
+      if (!info || !info.ok) { fail(L('pair.expired')); return; }
+      const data = await info.json();
+      if (data.used) { fail(L('pair.expired')); return; }
+
+      const kindLabel = L(`devices.kind_${data.device_kind}`) || data.device_kind;
+      msg.textContent = L('pair.confirm_title');
+      if (data.pair_word) {
+        word.textContent = data.pair_word;
+        word.hidden = false;
+        match.hidden = false;
+      }
+      device.textContent = `${kindLabel}${data.ip ? ` · ${data.ip}` : ''}`;
+      device.hidden = false;
+      confirmBtn.hidden = false;
+
+      confirmBtn.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        try {
+          const res = await fetchWithCsrf('/auth/qr/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code }),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          msg.textContent = L('pair.success');
+          msg.classList.add('pair-ok');
+          device.hidden = true;
+          confirmBtn.hidden = true;
+        } catch {
+          confirmBtn.disabled = false;
+          fail(L('pair.error'));
+        }
+      }, { once: false });
+    })();
+  </script>
+</body>
+</html>

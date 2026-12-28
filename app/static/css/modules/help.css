@@ -1,0 +1,117 @@
+/* Help overlay: hint mode + onboarding tour. */
+
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+/* Dim layer — sits below the spotlight/bubble, catches taps to exit hint mode. */
+.help-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+/* Hint mode: the dim must not eat the taps — they have to reach the real
+   controls so the capture-phase listener can name them (and swallow the action).
+   Leaving it clickable made every tap land on the dim and just exit the mode. */
+.help-overlay--hint .help-dim {
+  pointer-events: none;
+}
+
+/* Highlight frame around the targeted element. */
+.help-spotlight {
+  position: fixed;
+  border: 3px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(25, 227, 177, 0.35), 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+}
+
+/* When a spotlight is shown its big box-shadow already casts the backdrop, so
+   flatten the plain dim to avoid double-darkening the highlighted element. */
+.help-overlay--tour .help-dim,
+.help-overlay--spot .help-dim {
+  background: transparent;
+}
+
+/* Hint/tour bubble. */
+.help-bubble {
+  position: fixed;
+  max-width: min(360px, calc(100vw - 24px));
+  background: var(--bg-2);
+  color: var(--fg);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  font-size: 16px;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  z-index: 9001;
+}
+
+/* Larger, calmer text for the intro hint — readable for older users. */
+.help-bubble--hint .help-bubble-text {
+  font-size: 17px;
+}
+
+.help-bubble--center {
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.help-bubble-text {
+  margin-bottom: 6px;
+}
+
+.help-bubble-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.help-bubble-count {
+  font-size: 13px;
+  color: var(--fg-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.help-bubble-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Tour buttons reuse the app's native .btn styles; only bump size a touch
+   for readability (audience includes older users). */
+.help-bubble-actions .btn {
+  font-size: 14px;
+  padding: 8px 16px;
+}
+
+.help-link {
+  display: inline-block;
+  margin-top: 10px;
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+/* "?" topbar button active state while hint mode is on. */
+#helpModeBtn.active {
+  background: var(--accent);
+  color: var(--bg-0);
+}

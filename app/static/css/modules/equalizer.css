@@ -1,0 +1,1351 @@
+/* =========================================================
+   Equalizer Panel (Glassmorphism)
+   ========================================================= */
+
+.eq-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%) translateY(30px);
+  /* zoom on <html> scales the layout but not the viewport units it is measured
+     against, so a plain 96vw covers only 96% * scale of the screen — 67% at the
+     smallest setting. Dividing puts the panel back on the full width. */
+  width: min(calc(96vw / var(--ui-scale, 1)), 1120px);
+  max-width: none;
+  background: rgba(10, 14, 20, 0.9);
+  backdrop-filter: blur(40px) saturate(180%) brightness(1.1);
+  -webkit-backdrop-filter: blur(40px) saturate(180%) brightness(1.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  z-index: 100;
+  padding: 24px;
+  max-height: calc((100vh - 120px) / var(--ui-scale, 1));
+  overflow-y: auto;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(25, 227, 177, 0.05);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* The panel scrolls itself (FX list on a phone); the vertical band sliders
+     keep their own touch-action: none. Contain stops the page behind. */
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+
+.eq-panel.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* The panel stops above the player bar. With the bar hidden by the eye
+   button, or no track loaded yet, it runs down to the bottom of the screen. */
+body.player-minimized .eq-panel,
+body:not(.player-active) .eq-panel {
+  bottom: 12px;
+}
+
+/* Touch shield: catches near-miss touches around panel edges on mobile,
+   so long-press doesn't select images/buttons behind the panel */
+.eq-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  .eq-panel.is-visible + .eq-backdrop {
+    display: block;
+  }
+}
+
+/* Power Save Mode: Disable Blur */
+body.ps-glass_controls .eq-panel {
+  background: rgba(12, 16, 22, 0.95);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.eq-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.eq-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.eq-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.eq-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.eq-band-switch {
+  display: flex;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.eq-band-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-mute);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.eq-band-btn.is-active {
+  background: var(--accent);
+  color: #011a12;
+  box-shadow: 0 4px 12px rgba(25, 227, 177, 0.3);
+}
+
+/* Sliders Area */
+.eq-sliders-container {
+  position: relative;
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.eq-sliders-container::-webkit-scrollbar { display: none; }
+
+.eq-slider-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 20px;
+}
+
+.eq-slider-wrap {
+  position: relative;
+  height: 160px;
+  width: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  touch-action: none;
+}
+
+/* widen pointer hit area beyond the 4px track */
+.eq-slider-col .eq-slider-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -4px -8px;
+}
+
+.eq-slider-fill {
+  position: absolute;
+  bottom: 50%;
+  left: 0;
+  width: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.eq-slider-thumb {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5), 0 0 5px var(--accent);
+  cursor: grab;
+  z-index: 2;
+  touch-action: none;
+}
+
+.eq-slider-thumb:active { cursor: grabbing; transform: translate(-50%, 50%) scale(1.2); }
+
+.eq-freq-label {
+  font-size: 9px;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.eq-gain-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 24px;
+  text-align: center;
+}
+
+/* Background Curve */
+.eq-curve-svg {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 100%;
+  height: 160px;
+  pointer-events: none;
+  opacity: 0.2;
+}
+
+.eq-curve-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Limiter light: sits in the gap under the header, takes no room of its own.
+   Unlit it is a dim dot; lit it shows the gain reduction and fades out slowly. */
+.eq-header {
+  position: relative;
+}
+
+.eq-limiter-led {
+  position: absolute;
+  right: 2px;
+  bottom: -19px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 14px;
+  z-index: 1;
+}
+
+.eq-limiter-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: background-color 0.7s ease-out, box-shadow 0.7s ease-out;
+}
+
+.eq-limiter-value {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--fg-mute);
+  opacity: 0;
+  transition: opacity 0.7s ease-out, color 0.3s;
+}
+
+.eq-limiter-led[data-level="warm"] .eq-limiter-dot {
+  background: #ffb224;
+  box-shadow: 0 0 6px 1px rgba(255, 178, 36, 0.75), 0 0 14px 3px rgba(255, 178, 36, 0.25);
+  transition-duration: 0.04s;
+}
+
+.eq-limiter-led[data-level="hot"] .eq-limiter-dot {
+  background: #ff4d4f;
+  box-shadow: 0 0 7px 2px rgba(255, 77, 79, 0.85), 0 0 18px 5px rgba(255, 77, 79, 0.3);
+  transition-duration: 0.04s;
+}
+
+.eq-limiter-led[data-level="warm"] .eq-limiter-value,
+.eq-limiter-led[data-level="hot"] .eq-limiter-value {
+  opacity: 1;
+  transition-duration: 0.04s;
+}
+
+.eq-limiter-led[data-level="warm"] .eq-limiter-value { color: #ffb224; }
+.eq-limiter-led[data-level="hot"] .eq-limiter-value { color: #ff4d4f; }
+
+/* The curve warms up with the light. */
+.eq-curve-path {
+  transition: stroke 0.7s ease-out;
+}
+
+.eq-panel[data-limiter="warm"] .eq-curve-path { stroke: #ffb224; transition-duration: 0.08s; }
+.eq-panel[data-limiter="hot"] .eq-curve-path { stroke: #ff4d4f; transition-duration: 0.08s; }
+
+/* So does the manual preamp slider: its fill and glow are drawn with --accent. */
+.eq-panel[data-limiter="warm"] .eq-preamp-wrap:not(.is-auto) .preamp-input { --accent: #ffb224; --preamp-thumb: #ffb224; }
+.eq-panel[data-limiter="hot"] .eq-preamp-wrap:not(.is-auto) .preamp-input { --accent: #ff4d4f; --preamp-thumb: #ff4d4f; }
+.preamp-input::-webkit-slider-thumb { background: var(--preamp-thumb, #fff) !important; }
+.preamp-input::-moz-range-thumb { background: var(--preamp-thumb, #fff) !important; }
+
+/* Presets Area */
+.eq-presets {
+  margin-top: 20px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.eq-presets::-webkit-scrollbar { display: none; }
+
+.eq-preset-btn {
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.eq-preset-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.eq-preset-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(25, 227, 177, 0.08);
+}
+
+.eq-reset-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--fg-mute);
+}
+
+.eq-reset-btn:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--fg);
+}
+
+.eq-speed-control {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 330px;
+  flex: 0 1 410px;
+  padding: 0 8px;
+}
+
+.eq-speed-label,
+.eq-speed-value {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--fg-mute);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.eq-speed-value {
+  min-width: 30px;
+  color: var(--accent);
+  text-align: right;
+}
+
+.eq-speed-slider {
+  flex: 1 1 auto;
+  min-width: 110px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.eq-speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(25, 227, 177, 0.45);
+  cursor: grab;
+}
+
+.eq-speed-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  box-shadow: 0 0 10px rgba(25, 227, 177, 0.45);
+  cursor: grab;
+}
+
+.eq-speed-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.eq-speed-mini-btn {
+  height: 22px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+@media (hover: hover) {
+  .eq-speed-mini-btn:hover {
+    background: rgba(25, 227, 177, 0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+.eq-speed-mini-btn.is-active {
+  background: rgba(25, 227, 177, 0.1);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Sits in .eq-presets (not inside the speed block) so it stays available
+   in editions where speed is locked. */
+.eq-mono-btn {
+  align-self: center;
+  flex: 0 0 auto;
+}
+
+/* Preamp Slider */
+.eq-preamp-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 20px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  flex: 1 1 430px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.eq-preamp-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fg-mute);
+  white-space: nowrap;
+}
+
+.eq-value-input {
+  width: 52px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.eq-value-input:focus {
+  border-color: rgba(25, 227, 177, 0.45);
+  background: rgba(25, 227, 177, 0.08);
+}
+
+.eq-value-input::-webkit-outer-spin-button,
+.eq-value-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.eq-value-input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.preamp-input,
+.balance-input {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  transition: none;
+}
+
+/* Balance */
+.eq-balance-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.eq-balance-wrap .balance-slider {
+  height: 40px;
+  width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 0 10px;
+  flex: 0 1 auto;
+  min-width: 130px;
+}
+
+.balance-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.eq-balance-side {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--fg-mute);
+  flex-shrink: 0;
+}
+
+.eq-preamp-wrap .preamp-slider {
+  flex: 1 1 auto;
+  min-width: 120px;
+  width: auto !important;
+}
+
+.preamp-input::-webkit-slider-thumb,
+.balance-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  cursor: grab;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5), 0 0 5px var(--accent);
+}
+
+.preamp-input::-webkit-slider-thumb:active,
+.balance-input::-webkit-slider-thumb:active { cursor: grabbing; }
+
+.preamp-input::-moz-range-thumb,
+.balance-input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  cursor: grab;
+  border: none;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5), 0 0 5px var(--accent);
+}
+
+.preamp-input::-moz-range-track,
+.balance-input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+/* FX Open Button */
+.eq-fx-open-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--fg-mute);
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.eq-fx-open-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--fg);
+}
+
+.eq-fx-open-btn.is-active {
+  background: rgba(25, 227, 177, 0.12);
+  border-color: rgba(25, 227, 177, 0.4);
+  color: var(--accent);
+  box-shadow: 0 0 10px rgba(25, 227, 177, 0.15);
+}
+
+/* FX Panel */
+.eq-fx-panel {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.eq-fx-panel.is-open {
+  display: flex;
+}
+
+.eq-fx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eq-fx-toggle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.eq-fx-toggle.is-active {
+  background: rgba(25, 227, 177, 0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 10px rgba(25, 227, 177, 0.25);
+}
+
+.eq-fx-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 90px;
+  flex-shrink: 0;
+}
+
+.eq-fx-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-dim);
+}
+
+.eq-fx-desc {
+  font-size: 10px;
+  color: var(--fg-mute);
+}
+
+.eq-fx-slider {
+  flex: 1;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  transition: none;
+}
+
+.eq-fx-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  cursor: grab;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5), 0 0 5px var(--accent);
+}
+
+.eq-fx-slider::-webkit-slider-thumb:active { cursor: grabbing; }
+
+.eq-fx-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  cursor: grab;
+  border: none;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5), 0 0 5px var(--accent);
+}
+
+.eq-fx-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+/* Multi-param FX row (MoreBass): several compact sliders in one row */
+.eq-fx-param {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.eq-fx-param-label {
+  font-size: 9px;
+  color: var(--fg-mute);
+  flex-shrink: 0;
+}
+
+.eq-fx-param-value {
+  font-size: 10px;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  width: 32px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.eq-fx-param-slider {
+  flex: 1;
+  min-width: 28px;
+}
+
+.eq-fx-param-slider::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+}
+
+.eq-fx-param-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+}
+
+/* Preamp value (dB) and the auto toggle share one frame. While auto is on the
+   frame lights up, the slider only mirrors the engine and the value is what it takes off. */
+.eq-preamp-pill {
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.eq-preamp-pill .preamp-value-input {
+  width: 58px;
+  height: auto;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.eq-auto-preamp-btn {
+  padding: 0 7px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: var(--fg-mute);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+@media (hover: hover) {
+  .eq-auto-preamp-btn:hover {
+    color: var(--accent);
+    background: rgba(25, 227, 177, 0.1);
+  }
+}
+
+.eq-preamp-pill.is-active {
+  border-color: var(--accent);
+  background: rgba(25, 227, 177, 0.08);
+}
+
+.eq-preamp-pill.is-active .eq-auto-preamp-btn {
+  color: var(--accent);
+  border-left-color: rgba(25, 227, 177, 0.35);
+}
+
+.eq-preamp-pill.is-active .preamp-value-input {
+  pointer-events: none;
+}
+
+.eq-preamp-wrap.is-auto .preamp-slider {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Parametric EQ: the FX panel's frame, a head row with the actions, and one
+   FX-style row per band — circle, type, three sliders with value boxes. */
+.eq-peq-panel {
+  gap: 10px;
+}
+
+.eq-peq-head {
+  flex-wrap: wrap;
+}
+
+.eq-peq-head .eq-fx-info {
+  width: auto;
+  min-width: 90px;
+}
+
+.eq-peq-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.eq-peq-status {
+  font-size: 10px;
+  color: var(--fg-mute);
+  margin-left: auto;
+}
+
+.eq-peq-bands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.eq-peq-help-btn {
+  min-width: 26px;
+  padding: 0 6px;
+}
+
+.eq-peq-help {
+  display: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--fg-dim);
+}
+
+.eq-peq-help.is-open {
+  display: block;
+}
+
+.eq-peq-help p {
+  margin: 0 0 4px;
+}
+
+.eq-peq-help p:last-child {
+  margin-bottom: 0;
+}
+
+/* An off band has nothing to tune: one line until it is switched on. */
+.eq-peq-row.is-off .eq-peq-param {
+  display: none;
+}
+
+/* The curve strip for a phone with a section open (see the phone block). */
+.eq-mini-curve {
+  display: none;
+  width: 100%;
+  height: 56px;
+  /* A flex child of a scrolling panel: without this it shrinks to nothing
+     as soon as the content overflows. */
+  flex: 0 0 56px;
+  min-height: 56px;
+  margin: 0 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.eq-mini-curve .eq-mini-axis {
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.eq-mini-curve .eq-mini-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.eq-peq-row.is-pass .eq-peq-gain {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.eq-peq-type {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.eq-peq-info {
+  position: relative;
+}
+
+.eq-peq-type-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  gap: 4px;
+  padding: 6px;
+  margin-top: 4px;
+  background: rgba(12, 16, 22, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.eq-peq-type-menu.is-open {
+  display: flex;
+}
+
+.eq-peq-type:hover {
+  color: var(--accent);
+}
+
+.eq-peq-param .eq-value-input {
+  width: 58px;
+}
+
+/* =========================================================
+   Power Button (global — desktop + mobile)
+   ========================================================= */
+
+.eq-power-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #121820;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: none;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+button.eq-power-btn.is-active {
+  border-color: #19e3b1;
+  color: #19e3b1;
+  background: #121820;
+  box-shadow:
+    0 0 20px rgba(25, 227, 177, 0.4),
+    inset 0 0 10px rgba(25, 227, 177, 0.2);
+}
+
+button.eq-power-btn.is-active svg {
+  filter: drop-shadow(0 0 5px #19e3b1);
+  stroke: #19e3b1;
+}
+
+/* Player toggle button active state */
+button.player-action-btn.eq-toggle-btn.is-active {
+  color: #19e3b1;
+  background: rgba(25, 227, 177, 0.15);
+  border-color: rgba(25, 227, 177, 0.4);
+  box-shadow: 0 0 15px rgba(25, 227, 177, 0.2);
+}
+
+button.player-action-btn.eq-toggle-btn.is-active svg {
+  filter: drop-shadow(0 0 4px #19e3b1);
+  stroke: #19e3b1;
+}
+
+@media (max-width: 980px) and (min-width: 601px) {
+  .eq-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .eq-controls {
+    width: 100%;
+  }
+
+  .eq-preamp-wrap {
+    margin-left: 0;
+    padding-left: 16px;
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .eq-balance-wrap .balance-slider {
+    width: 150px;
+    min-width: 110px;
+  }
+}
+
+/* =========================================================
+   Mobile Adaptive
+   ========================================================= */
+
+@media (max-width: 600px) {
+  .eq-panel {
+    top: calc(var(--topbar-h, 114px) - 8px);
+    bottom: 165px;
+    height: auto;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border-radius: 20px;
+    background: rgba(10, 14, 20, 0.97);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .eq-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .eq-limiter-led {
+    bottom: -15px;
+  }
+
+  .eq-header-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .eq-title {
+    font-size: 15px;
+    flex: 1 1 auto;
+  }
+
+  .eq-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .eq-band-switch {
+    flex-shrink: 0;
+  }
+
+  /* Sharing a row with the preamp squeezes its track to nothing — balance gets
+     its own line, with only the Mono square riding along. */
+  .eq-balance-wrap {
+    order: 1;
+    /* Balance and the Mono square share one full line: the basis leaves room
+       for the button (40px + gap), so neither the preamp above nor Mono itself
+       gets pulled into this row. */
+    flex: 1 1 calc(100% - 50px);
+    min-width: 0;
+    gap: 8px;
+  }
+
+  /* Speed and Mono are moved here from the presets strip (equalizer.js) */
+  .eq-controls .eq-mono-btn {
+    order: 1;
+    flex: 0 0 auto;
+    height: 26px;
+  }
+
+  .eq-controls .eq-speed-control {
+    order: 2;
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-left: 0;
+    padding: 0;
+    gap: 6px;
+  }
+
+  .eq-controls .eq-speed-control .eq-speed-label { display: none; }
+
+  .eq-controls .eq-speed-slider {
+    min-width: 0;
+  }
+
+  .eq-controls .eq-speed-mini-btn {
+    height: 26px;
+  }
+
+  .eq-balance-wrap .balance-slider {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .eq-band-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .eq-preamp-wrap {
+    flex: 1;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .eq-preamp-label {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  .eq-preamp-wrap .preamp-slider {
+    flex: 1;
+    min-width: 0;
+    width: auto !important;
+  }
+
+  .eq-preamp-wrap .preamp-input {
+    width: 100%;
+  }
+
+  .eq-value-input {
+    width: 44px;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+
+  .eq-preamp-pill {
+    height: 26px;
+  }
+
+  .eq-preamp-pill .preamp-value-input {
+    width: 54px;
+    height: auto;
+  }
+
+  .eq-auto-preamp-btn {
+    padding: 0 5px;
+  }
+
+  .eq-sliders-container {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    gap: 9px;
+  }
+
+  .eq-slider-wrap {
+    flex: 1;
+    height: 100% !important;
+  }
+
+  .eq-slider-col {
+    min-width: 22px;
+    height: 100%;
+  }
+
+  .eq-gain-label {
+    font-size: 8px;
+  }
+
+  .eq-freq-label {
+    font-size: 8px;
+  }
+
+  .eq-presets {
+    margin-top: 14px;
+    gap: 6px;
+  }
+
+  .eq-preset-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .eq-fx-open-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .eq-fx-info {
+    width: 70px;
+  }
+
+  .eq-fx-desc {
+    display: none;
+  }
+
+  /* Three params sharing one phone-width row leave each slider about a thumb
+     wide, which is not enough travel to set anything. Give them their own line. */
+  .eq-fx-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .eq-fx-param {
+    gap: 6px;
+    flex: 1 1 100%;
+    padding-left: 38px;
+  }
+
+  .eq-fx-param-label {
+    display: inline;
+    width: 14px;
+  }
+
+  .eq-fx-param-value {
+    width: 26px;
+    font-size: 9px;
+  }
+
+  /* A phone has no room for both: the squeezed EQ leaves only a strip of gain
+     labels and pushes the FX list into a scroll. Give FX the panel. */
+  .eq-panel.fx-only .eq-sliders-container,
+  .eq-panel.fx-only .eq-presets {
+    display: none;
+  }
+
+  .eq-panel.fx-only .eq-fx-panel {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  /* One scroll: the band list no longer scrolls inside the scrolling panel.
+     The balance row steps aside while a section is open, and the curve
+     strip stands in for the hidden sliders. */
+  .eq-peq-bands {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .eq-panel.fx-only .eq-balance-wrap {
+    display: none;
+  }
+
+  .eq-panel.fx-only .eq-mini-curve {
+    display: block;
+  }
+
+  /* FX, PEQ, the band switch and the power button live in the title row on
+     a phone (moved there by the panel): title, FX, PEQ, 10/15/31, power.
+     Everything in that row is trimmed so it fits 390 px in one line. */
+  .eq-header-left {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .eq-header-left .eq-title {
+    font-size: 14px;
+    flex: 1 1 auto;
+    gap: 0;
+  }
+
+  .eq-header-left .eq-title svg {
+    display: none;
+  }
+
+  .eq-header-left .eq-fx-open-btn {
+    padding: 4px 8px;
+  }
+
+  .eq-header-left .eq-band-switch {
+    padding: 3px;
+  }
+
+  .eq-header-left .eq-band-btn {
+    padding: 4px 7px;
+  }
+
+  .eq-header-left .eq-power-btn {
+    width: 28px !important;
+    height: 28px !important;
+    margin-left: 0 !important;
+  }
+
+  /* With the buttons gone from this row the preamp gets a line of its own;
+     balance and Mono keep theirs. With a section open the balance row is
+     away, and Mono rides with the preamp instead of sitting alone. */
+  .eq-controls .eq-preamp-wrap {
+    flex: 1 1 100%;
+  }
+
+  .eq-panel.fx-only .eq-controls .eq-preamp-wrap {
+    /* A fixed basis: at "auto" the range input's intrinsic width made the
+       row too wide for Mono to fit beside it. */
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .eq-panel.fx-only .eq-preamp-wrap .preamp-slider {
+    min-width: 80px;
+  }
+
+  /* A parametric row stacks its sliders under the name, so the name column
+     has the width for the band number and its range. */
+  .eq-peq-row .eq-fx-info {
+    width: auto;
+    min-width: 120px;
+  }
+
+  .eq-peq-row .eq-fx-desc {
+    display: block;
+  }
+}
+
+/* Edition-locked controls */
+.eq-band-btn.is-locked,
+.eq-fx-open-btn.is-locked,
+.eq-speed-control.is-locked {
+  opacity: 0.45;
+  cursor: pointer;
+}
+

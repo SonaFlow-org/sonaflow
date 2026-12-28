@@ -1,0 +1,21 @@
+<div class="admin-top-bar">
+    <div class="admin-title">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.6">
+            <path d="M12 2v20M2 12h20M5.88 5.88l12.24 12.24M5.88 18.12L18.12 5.88"/>
+        </svg>
+        <span data-i18n="visualizers.title">Manage Visualizers</span>
+    </div>
+    <button class="btn btn-ghost" id="visualizersImportBtn" hidden>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span data-i18n="modules.import">Import module</span>
+    </button>
+    <input type="file" id="visualizersImportFile" accept=".js" hidden>
+</div>
+
+<div class="admin-section-body">
+    <div class="drawer-hint" style="margin: 0 16px 16px;" data-i18n="visualizers.hint">Here you can enable or disable visualizers for the entire application. Only enabled options will be available in the main settings menu.</div>
+    
+    <ul class="drawer-list" id="visualizerListAdmin">
+        <li style="padding:40px; text-align:center; opacity:0.5;" data-i18n="visualizers.loading">Loading list…</li>
+    </ul>
+</div>

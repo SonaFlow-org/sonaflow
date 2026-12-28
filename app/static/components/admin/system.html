@@ -1,0 +1,377 @@
+<!-- Section: System -->
+<section class="admin-section" id="section-system">
+  <div data-device-section>
+  <div class="admin-section-header">
+    <h2 class="admin-section-title" data-i18n="library.local_roots">Personal collection</h2>
+  </div>
+  <!-- The Library Sources panel (#libRootsPanel) is moved here at runtime; the
+       same node is reused from the Library view — no duplicated markup/logic. -->
+  <div id="adminLibRootsMount" class="admin-lib-roots-mount"></div>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 32px">
+    <h2 class="admin-section-title" data-i18n="covers.section_title">Generated Covers</h2>
+  </div>
+  <div class="table-wrap">
+    <div class="table-wrap-hint" data-i18n="covers.section_hint">Tracks with no artwork of their own get a cover drawn on the server from the album name and, when available, the CLAP audio embedding.</div>
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="covers.auto_label">Auto-generate</strong></td>
+          <td class="col-desc text-mute" data-i18n="covers.auto_hint">Draw a cover right after a track is downloaded or uploaded, when it has no artwork of its own.</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="coversAutoToggle"><div></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="covers.auto_scan_label">After a scan</strong></td>
+          <td class="col-desc text-mute" data-i18n="covers.auto_scan_hint">Draw covers for tracks a scan just found. Off by default: on a large folder this is hours of rendering.</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="coversAutoScanToggle"><div></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="waves.auto_label">Waveforms after a scan</strong></td>
+          <td class="col-desc text-mute" data-i18n="waves.auto_hint">Read the shape of freshly indexed tracks so the seek bar draws instantly. About half a second per track, in the background.</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="waveformAutoToggle"><div></div></div>
+          </td>
+        </tr>
+        <tr data-pro-lock="auto_scan">
+          <td class="col-op"><strong data-i18n="library.auto_scan_label">Rescan every</strong></td>
+          <td class="col-desc text-mute" data-i18n="library.auto_scan_hint">Hours between automatic rescans of every folder. 0 keeps scanning manual.</td>
+          <td class="col-actions">
+            <input id="settingScanInterval" class="admin-input-small" type="number" min="0" max="168" step="1">
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="covers.auto_style_label">Style</strong></td>
+          <td class="col-desc text-mute" data-i18n="covers.auto_style_hint">Label style used for automatic generation. Random picks one per album, which suits a mixed library.</td>
+          <td class="col-actions">
+            <select id="settingCoversStyle" class="admin-input-select">
+              <option value="random" data-i18n="covers.style_random">Random</option>
+              <option value="modern" data-i18n="covers.style_modern">Modernist</option>
+              <option value="jazz" data-i18n="covers.style_jazz">Hard Bop</option>
+              <option value="riso" data-i18n="covers.style_riso">Riso</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="system-section-actions">
+    <button class="btn btn-primary js-save-system-settings">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span data-i18n="action.save">Save</span>
+    </button>
+  </div>
+
+  <!-- Everything below describes a server: download format and folder layout for
+       server-side downloads, playback source, maintenance. A device has none of
+       it, so the whole block is hidden until a server is connected. -->
+  <div data-server-only="true">
+<div class="admin-section-header" style="margin-top: 32px">
+    <h2 class="admin-section-title" data-i18n="system.playback_title">Playback</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.download_format">Download Format</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.download_format_hint">Default format for all downloaded tracks. OPUS offers the best quality-to-size ratio; FLAC is lossless; MP3 is the most compatible.</td>
+          <td class="col-actions">
+            <select id="settingDownloadFormat" class="admin-input-select">
+              <option value="mp3">MP3</option>
+              <option value="flac">FLAC (Lossless)</option>
+              <option value="opus">OPUS</option>
+              <option value="aac">AAC</option>
+              <option value="m4a">M4A (AAC)</option>
+              <option value="ogg">OGG Vorbis</option>
+              <option value="wav">WAV (Lossless)</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.layout">Folder Layout</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.layout_hint">How downloaded files are organised on disk. Flat keeps everything in one folder (Windows-friendly default). Navidrome nests Artist/Album/NN - Title for media-server scanning.</td>
+          <td class="col-actions">
+            <select id="settingDefaultLayout" class="admin-input-select">
+              <option value="flat" data-i18n="system.layout_flat">Flat (Artist - Title)</option>
+              <option value="artist" data-i18n="system.layout_artist">Artist / Title</option>
+              <option value="artist_album" data-i18n="system.layout_artist_album">Artist / Album / Title</option>
+              <option value="navidrome" data-i18n="system.layout_navidrome">Navidrome (Artist / Album / NN - Title)</option>
+              <option value="album" data-i18n="system.layout_album">Album / Title</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.audio_source">Audio Source</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.audio_source_hint">Server-side default source for playing library tracks. Local Disk serves the files themselves; a plugin can add a source of its own.</td>
+          <td class="col-actions">
+            <select id="settingPlaybackSource" class="admin-input-select">
+              <!-- Other sources are added by their plugin: modules/audio-sources.js -->
+              <option value="local" data-icon="internal_storage" data-i18n="system.audio_source_local">Local Disk</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.transcoding_enabled">Audio Transcoding (MP3)</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.transcoding_hint">Force convert unsupported or heavy formats (FLAC, M4A, APE, AVI) to MP3 44.1kHz on the server side. Useful for saving traffic and ensuring browser compatibility.</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="settingTranscoding"><div></div></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="system-section-actions">
+    <button class="btn btn-primary btn-sm js-save-system-settings">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span data-i18n="action.save">Save</span>
+    </button>
+  </div>
+
+  <div class="admin-section-header" id="browserCacheHead" style="margin-top: 32px" data-user-section>
+    <h2 class="admin-section-title" data-i18n="system.browser_cache_title">Browser Track Cache</h2>
+  </div>
+  <div class="table-wrap" data-user-section>
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_parameter">Parameter</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-admin-row>
+          <td class="col-op"><strong data-i18n="system.browser_cache_title">Browser Track Cache</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.browser_cache_hint">Save played tracks in browser for instant replay</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="browserCacheToggle"><div></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.browser_cache_limit">Audio Blob Limit (GB)</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.browser_cache_limit_hint">Maximum IndexedDB storage for browser-cached audio tracks only. Images and server cache use the separate limits below.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingBrowserCacheLimit" min="0.1" max="50" step="0.5" value="1">
+              <span style="font-size:12px;opacity:0.6">GB</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="status.api_cache">Covers &amp; API Cache (PWA)</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.browser_image_cache_limit_hint">Maximum browser storage for covers and API responses on the device.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingBrowserImageCacheLimit" min="10" step="10" value="250">
+              <span style="font-size:12px;opacity:0.6">MB</span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="system-section-actions" data-user-section>
+    <button class="btn btn-primary btn-sm js-save-system-settings">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span data-i18n="action.save">Save</span>
+    </button>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 32px">
+    <h2 class="admin-section-title" data-i18n="system.server_cache_title">Server Cache</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_parameter">Parameter</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.cache_charts">Top Charts</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.cache_charts_hint">How long chart data is stored in the database before a refresh.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingChartsTtl" min="1" max="168" value="48">
+              <span style="font-size:12px;opacity:0.6" data-i18n="system.hours_short">hr</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.cache_search">Search Results</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.cache_search_hint">How long search results are cached to reduce load on external services.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingSearchTtl" min="1" max="168" value="48">
+              <span style="font-size:12px;opacity:0.6" data-i18n="system.hours_short">hr</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.server_cache_images">Image Cache</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.server_cache_images_hint">Server-side cover and artwork cache stored on disk.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingServerImageCacheLimit" min="0.1" max="100" step="0.5" value="1">
+              <span style="font-size:12px;opacity:0.6">GB</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.server_cache_music">Music Stream Cache</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.server_cache_music_hint">Server-side audio cache for proxied external tracks.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingServerMusicCacheLimit" min="0.1" max="200" step="0.5" value="2">
+              <span style="font-size:12px;opacity:0.6">GB</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.server_cache_transcoded">Transcoded Audio Cache</strong></td>
+          <td class="col-desc text-mute">
+            <span data-i18n="system.server_cache_transcoded_hint">Converted audio copies for faster repeat playback. Least recently used copies are removed automatically.</span>
+            <div style="margin-top:4px;font-size:11px" data-i18n="system.server_cache_transcoded_off">0 — cache disabled</div>
+          </td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingServerTranscodedCacheLimit" min="0" step="any" value="10" aria-label="Transcoded audio cache (GB)" data-i18n-aria-label="system.server_cache_transcoded_label">
+              <span style="font-size:12px;opacity:0.6">GB</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.server_cache_video">Video HLS Cache</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.server_cache_video_hint">Server-side video/HLS segment cache.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="settingServerVideoCacheLimit" min="0.1" max="100" step="0.1" value="0.2">
+              <span style="font-size:12px;opacity:0.6">GB</span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="system-section-actions">
+    <button class="btn btn-primary js-save-system-settings" id="btnSaveSystemSettings">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span data-i18n="action.save">Save</span>
+    </button>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 48px">
+    <h2 class="admin-section-title" data-i18n="system.backup_title">Database Backups</h2>
+  </div>
+  <div class="table-wrap backup-panel">
+    <table class="admin-table system-table" data-pro-lock="auto_backups">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.backup_auto">Auto Backup</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.backup_auto_hint">Create scheduled SQLite database snapshots in the server cache folder.</td>
+          <td class="col-actions">
+            <div class="admin-toggle" id="backupAutoToggle"><div></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.backup_interval">Interval</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.backup_interval_hint">How often automatic database backups are created.</td>
+          <td class="col-actions">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" class="admin-input-small" id="backupIntervalHours" min="1" max="720" step="1" value="24">
+              <span style="font-size:12px;opacity:0.6" data-i18n="system.hours_short">hr</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.backup_keep">Keep Copies</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.backup_keep_hint">Maximum number of backup files retained on the server.</td>
+          <td class="col-actions">
+            <input type="number" class="admin-input-small" id="backupKeepCopies" min="1" max="200" step="1" value="10">
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="backup-panel-actions">
+      <button class="btn btn-ghost btn-sm" id="btnImportBackup">
+        <span data-i18n="system.backup_import">Import & Restore</span>
+      </button>
+      <input type="file" id="backupImportFile" accept=".sqlite,.sqlite3,.db,application/vnd.sqlite3,application/octet-stream" hidden>
+      <button class="btn btn-ghost btn-sm" id="btnCreateBackup">
+        <span data-i18n="system.backup_create">Create Backup</span>
+      </button>
+      <button class="btn btn-primary btn-sm" id="btnSaveBackupSettings" data-pro-lock="auto_backups">
+        <span data-i18n="system.backup_save">Save Backup Settings</span>
+      </button>
+    </div>
+
+    <table class="admin-table system-table backup-table">
+      <thead>
+        <tr>
+          <th class="col-op backup-name-col" data-i18n="system.backup_file">Backup</th>
+          <th class="col-desc backup-meta-col" data-i18n="system.backup_meta">Created / Size</th>
+          <th class="col-actions backup-action-col" data-i18n="system.col_action">Action</th>
+        </tr>
+      </thead>
+      <tbody id="backupListAdmin">
+        <tr>
+          <td colspan="3" class="text-mute" style="padding:20px;text-align:center" data-i18n="system.backup_loading">Loading backups...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 48px">
+    <h2 class="admin-section-title" data-i18n="system.maintenance_title">Maintenance</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_operation">Operation</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_action">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="system.clear_lib_btn">Clear Library</strong></td>
+          <td class="col-desc text-mute" data-i18n="system.clear_lib_hint">Permanently delete all downloaded tracks from the server. Irreversible!</td>
+          <td class="col-actions">
+            <button class="btn btn-danger btn-sm" id="btnAdminClearDownloads" data-i18n="system.clear_lib_all">Clear All</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  </div>
+</section>

@@ -1,0 +1,412 @@
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="settings-drawer" id="settingsDrawer" aria-label="Settings" hidden>
+  <div class="drawer-level drawer-level--main" id="drawerMain">
+    <header class="drawer-header">
+      <button type="button" class="drawer-user-info" id="drawerAccountButton" data-server-only="true" data-i18n-title="account.whoami" title="Profile">
+        <div class="drawer-avatar" id="drawerAvatar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </div>
+        <span class="drawer-username" id="drawerUsername">—</span>
+      </button>
+      <a class="drawer-user-info drawer-brand" id="drawerBrand" href="/" hidden>
+        <img src="/static/img/brand-disc.webp" alt="" width="36" height="36">
+        <span class="drawer-username">SonaFlow</span>
+      </a>
+      <button class="drawer-close" id="drawerClose" data-i18n-title="action.close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M6 18L18 6"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Everything below the header scrolls as one column: collapsible sections
+         used to sit next to .drawer-body and got clipped when expanded. -->
+    <div class="drawer-body">
+    <div class="drawer-devices" id="drawerDevices" data-server-only="true" data-demo-lock>
+      <button type="button" class="drawer-devices-header" id="drawerDevicesHeader" aria-expanded="false">
+        <svg class="dh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>
+        </svg>
+        <span class="dh-label" data-i18n="devices.section">Account and devices</span>
+        <span class="dh-active-dot" id="drawerDevicesActiveDot" hidden></span>
+        <svg class="dh-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="drawer-devices-body" id="drawerDevicesBody" hidden>
+        <div class="drawer-control-toggle" data-edition-feature="remote" data-lock-mode="disable">
+          <div class="dct-text">
+            <span class="dct-label" data-i18n="devices.allow_control">Allow this device to be controlled</span>
+            <span class="dct-hint" data-i18n="devices.allow_control_hint">Your other devices will be able to control playback here</span>
+          </div>
+          <div class="drawer-toggle" id="drawerControlToggle"
+               data-i18n-title="devices.allow_control"
+               role="switch" aria-checked="false" tabindex="0"></div>
+        </div>
+        <div class="drawer-devices-refresh-bar">
+          <button type="button" class="drawer-devices-cleanup" id="drawerDevicesCleanupBtn" data-i18n="devices.cleanup_offline" hidden>Remove offline</button>
+          <button type="button" class="drawer-devices-refresh-btn" id="drawerDevicesRefreshBtn" data-i18n-title="devices.refresh_title" title="Refresh devices list">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            <span data-i18n="devices.refresh">Refresh</span>
+          </button>
+        </div>
+        <div class="drawer-devices-list" id="drawerDevicesList"></div>
+      </div>
+    </div>
+
+    <div class="drawer-devices" id="drawerShares" data-edition-feature="sharing">
+      <button type="button" class="drawer-devices-header" id="drawerSharesHeader" aria-expanded="false">
+        <svg class="dh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        <span class="dh-label" data-i18n="share.my_shares">My shares</span>
+        <span class="dh-active-dot" id="drawerSharesActiveDot" hidden></span>
+        <svg class="dh-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="drawer-devices-body" id="drawerSharesBody" hidden>
+        <div class="drawer-shares-list" id="drawerSharesList"></div>
+      </div>
+    </div>
+
+    <!-- Visualizer group -->
+    <div class="drawer-devices" id="drawerViz">
+      <button type="button" class="drawer-devices-header" id="drawerVizHeader" aria-expanded="false">
+        <svg class="dh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><path d="M1 10h22"/>
+        </svg>
+        <span class="dh-label" data-i18n="admin.visualizer">Visualizer</span>
+        <svg class="dh-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="drawer-devices-body" id="drawerVizBody" hidden>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-10z"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.power_save">Power Save</span>
+          <div class="drawer-toggle" id="powerSaveToggle" data-i18n-title="admin.power_save" title="Turn off background blur and heavy effects to reduce heat"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><path d="M1 10h22"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.visualizer">Visualizer</span>
+          <select id="visualizerSelect" class="drawer-select">
+            <option value="off" data-i18n="admin.visualizer_off">Off</option>
+          </select>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 17h2M11 17h2M16 17h2"/><path d="M4 9h16M7 5h10"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="player.layout.label">Player layout</span>
+          <select id="playerLayoutSelect" class="drawer-select">
+            <option value="classic" data-i18n="player.layout.classic">Classic</option>
+            <option value="zones" data-i18n="player.layout.zones">Studio</option>
+            <option value="compact" data-i18n="player.layout.compact">Compact</option>
+            <option value="groups" data-i18n="player.layout.groups">Blocks</option>
+            <option value="groupsLine" data-i18n="player.layout.groupsLine">Console</option>
+          </select>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5M6 11l6-6 6 6"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="player.layout.swipe_expand">Expand the player with a swipe up</span>
+          <div class="drawer-toggle" id="playerSwipeExpandToggle"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12h1M6 8v8M9 4v16M12 9v6M15 6v12M18 10v4M21 12h0"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.waveform">Track waveform</span>
+          <div class="drawer-toggle" id="waveformToggle" data-i18n-title="admin.waveform_hint" title="Static waveform in the seek bar: silence and bursts of the track at a glance (local files only)"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.waveform_sync">Keep waveforms on this device</span>
+          <div class="drawer-toggle" id="waveformSyncToggle" data-i18n-title="admin.waveform_sync_hint" title="Download the shape of every track in the background, about a kilobyte each, so the wave is there instantly and offline."></div>
+        </div>
+        <!-- Shown by settings-panel.js whenever the audio engine is bypassed (iOS or direct output) -->
+        <div class="drawer-menu-item drawer-menu-item--inline" id="iosVisualizerItem" hidden>
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 4.72c-1.5 0-3 1.28-5 1.28s-3.5-1.28-5-1.28A4.9 4.9 0 0 0 2 9.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/>
+            <path d="M10 2c1 .5 2 2 2 5"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.ios_visualizer">Precomputed visualizer</span>
+          <div class="drawer-toggle" id="iosVisualizerToggle" data-i18n-title="admin.ios_visualizer_hint" title="Visualizer for cached tracks while the audio engine is bypassed (iPhone/iPad or Direct output)"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.refresh_rate">Refresh Rate (Hz)</span>
+          <input type="number" id="refreshRateInput" class="drawer-input drawer-input--toggle" min="0.1" max="240" step="0.1" value="60">
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline" id="mobileControlsTopItem" hidden>
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="8 5 12 1 16 5"/>
+            <polyline points="8 19 12 23 16 19"/>
+            <line x1="12" y1="1" x2="12" y2="23"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.mobile_controls_top">Controls on top (mobile)</span>
+          <div class="drawer-toggle" id="mobileControlsTopToggle" data-i18n-title="admin.mobile_controls_top_hint" title="Swap player buttons and track info on mobile devices"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+            <line x1="4" y1="18" x2="20" y2="18"/>
+            <circle cx="12" cy="20" r="1"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.mobile_keep_navigation">Keep navigation buttons</span>
+          <div class="drawer-toggle" id="mobileKeepNavigationToggle" data-i18n-title="admin.mobile_keep_navigation_hint" title="Prevent hiding system navigation bar in fullscreen mode on mobile devices"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"/>
+            <line x1="3" y1="8" x2="21" y2="8"/>
+            <circle cx="6" cy="6" r="0.5"/>
+            <circle cx="8" cy="6" r="0.5"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.mobile_keep_statusbar">Keep status bar</span>
+          <div class="drawer-toggle" id="mobileKeepStatusbarToggle" data-i18n-title="admin.mobile_keep_statusbar_hint" title="Prevent hiding the top system bar (clock, notifications) during video playback"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Playback group -->
+    <div class="drawer-devices" id="drawerPlayback">
+      <button type="button" class="drawer-devices-header" id="drawerPlaybackHeader" aria-expanded="false">
+        <svg class="dh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        <span class="dh-label" data-i18n="admin.playback">Playback</span>
+        <svg class="dh-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="drawer-devices-body" id="drawerPlaybackBody" hidden>
+        <div class="drawer-menu-item drawer-menu-item--inline" data-server-only="true">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="system.audio_source">Audio Source</span>
+          <select id="playbackSourceSelect" class="drawer-select">
+            <!-- The core serves files from disk. Any other source is added by the
+                 plugin that implements it: see modules/audio-sources.js. -->
+            <option value="local" data-icon="internal_storage" data-i18n="system.audio_source_local">Local Disk</option>
+          </select>
+        </div>
+
+        <!-- Transcoding (admin only) -->
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12h3l2.5-7 3 14 2.5-7h5"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.audio_path">Audio path</span>
+          <select id="audioPathSelect" class="drawer-select" data-i18n-title="admin.audio_path_hint" title="Which engine produces the sound on this device. Only one runs at a time. Direct bypasses the engine: no EQ/FX, and on iPhone it keeps playing with the screen locked">
+            <option value="native" data-i18n="admin.audio_path_dsp">DSP</option>
+            <option value="native-car" data-i18n="admin.audio_path_dsp_car">DSP-car</option>
+            <option value="native-dry" data-i18n="admin.audio_path_native">Native</option>
+            <option value="webaudio" data-i18n="admin.audio_path_webview">WebView</option>
+            <option value="direct" data-i18n="admin.audio_path_direct">Direct</option>
+          </select>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline" id="audioBufferItem">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.audio_buffer">Audio buffer (ms)</span>
+          <input type="number" id="audioBufferInput" class="drawer-input" min="10" max="1000" step="1" placeholder="Auto" data-i18n-placeholder="admin.audio_buffer_auto" data-i18n-title="admin.audio_buffer_hint" title="Bigger survives page stutter, but pause and seek react later. Empty = auto. Reloads the page" style="width: 65px; text-align: right; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 2px 6px; color: var(--fg);">
+        </div>
+
+        <!-- Shown by settings-panel.js only on a page served over plain http -->
+        <div class="drawer-hint" id="insecureContextHint" data-i18n="admin.insecure_context_hint" hidden>
+          This page is served over plain http, so the browser withholds two things: the DSP audio worklet and the track cache. Both come back on https or on localhost.
+        </div>
+
+        <div class="drawer-menu-item drawer-menu-item--inline" id="burgerTranscodingItem" hidden>
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="system.transcoding_enabled">Audio Transcoding (MP3)</span>
+          <div class="drawer-toggle" id="burgerTranscodingToggle"></div>
+        </div>
+
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.autoplay">Autoplay after reload</span>
+          <div class="drawer-toggle" id="autoplayToggle" data-i18n-title="admin.autoplay" title="Automatically resume playback after page reload"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h7M4 18h7"/><path d="m15 11 6 4-6 4z"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="curate.title_tap_plays">Tap on a title plays the track</span>
+          <div class="drawer-toggle" id="titleTapPlaysToggle" data-i18n-title="curate.title_tap_plays_hint" title="Off: only the cover plays. Hold a track to select it"></div>
+        </div>
+        <!-- Toggles plugins add (modules/drawer-settings.js) -->
+        <div data-drawer-plugin-slot="playback"></div>
+        <div id="videoOptions" hidden>
+          <div class="drawer-menu-item drawer-menu-item--inline">
+            <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span class="drawer-menu-label" data-i18n="admin.video_auto_hide">Auto-hide UI</span>
+            <div class="drawer-toggle" id="videoAutoHideToggle" data-i18n-title="admin.video_auto_hide"></div>
+          </div>
+          <div class="drawer-menu-item drawer-menu-item--inline" id="videoAutoHideDelayItem">
+            <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span class="drawer-menu-label" data-i18n="admin.video_auto_hide_delay">Hide after (sec)</span>
+            <input type="number" id="videoAutoHideDelayInput" class="drawer-input" min="1" max="60" step="1" value="3" style="width: 50px; text-align: right; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 2px 6px; color: var(--fg);">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System group -->
+    <div class="drawer-devices" id="drawerSystem">
+      <button type="button" class="drawer-devices-header" id="drawerSystemHeader" aria-expanded="false">
+        <svg class="dh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+        <span class="dh-label" data-i18n="admin.system">System</span>
+        <svg class="dh-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+      </button>
+      <div class="drawer-devices-body" id="drawerSystemBody" hidden>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.force_desktop">Desktop Mode</span>
+          <div class="drawer-toggle" id="forceDesktopToggle" data-i18n-title="admin.force_desktop_hint" title="Force desktop layout on this device"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.ui_scale">Interface scale</span>
+          <select id="uiScaleSelect" class="drawer-select" data-i18n-title="admin.ui_scale_hint" title="Scale the whole interface on this device">
+            <option value="1">100%</option>
+            <option value="0.9">90%</option>
+            <option value="0.8">80%</option>
+            <option value="0.7">70%</option>
+            <option value="0.6">60%</option>
+            <option value="0.5">50%</option>
+          </select>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.lang">Language</span>
+          <select id="langSelect" class="drawer-select">
+            <option value="en">English</option>
+            <option value="ua">Українська</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="pt">Português (Brasil)</option>
+            <option value="ru">Русский</option>
+          </select>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline" id="storageSyncItem" data-edition-feature="sync" data-lock-mode="disable">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h18M3 12h18M3 17h18"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.storage_sync">Cloud Sync</span>
+          <div class="drawer-toggle" id="storageSyncToggle" data-i18n-title="admin.storage_sync" title="Store state in the server database too"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline" id="offlineOnlyItem">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 6s4-4 11-4 11 4 11 4"/>
+            <path d="M1 18s4 4 11 4 11-4 11-4"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.offline_only">Hide unavailable</span>
+          <div class="drawer-toggle" id="offlineOnlyToggle" data-i18n-title="admin.offline_only" title="Hide uncached tracks when server is offline"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+            <line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.lock_orientation">Block Orientation</span>
+          <div class="drawer-toggle" id="lockOrientationToggle" data-i18n-title="admin.lock_orientation" title="Lock screen rotation in portrait mode"></div>
+        </div>
+        <div class="drawer-menu-item drawer-menu-item--inline" id="drawerDebugLogItem" role="button" tabindex="0" style="cursor:pointer;">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span class="drawer-menu-label">Logs (debug)</span>
+        </div>
+        <a class="drawer-menu-item" id="drawerNativeServer" href="/shell/settings" hidden>
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="admin.native_server">Server</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+        </a>
+        <a class="drawer-menu-item" id="drawerAdmin" href="#/admin">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span class="drawer-menu-label" id="drawerAdminLabel">...</span>
+          <svg class="drawer-menu-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+        </a>
+      </div>
+    </div>
+
+      <div class="drawer-section" id="cacheSection" data-server-only="true">
+        <div class="drawer-menu-item" id="drawerCacheItem" role="button" tabindex="0">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="cache.tracks">Track Cache</span>
+          <button id="drawerCacheWarmBtn" class="drawer-cache-warm-btn" data-i18n="cache.warm_btn">
+            Cache
+          </button>
+          <span id="drawerCacheCount" class="drawer-cache-meta">—/—</span>
+          <span id="drawerCacheSize" class="drawer-cache-meta">—</span>
+        </div>
+        <div style="padding: 0 16px 10px">
+          <div id="drawerCacheProgress" style="display:none;margin-top:8px;">
+            <div style="background:rgba(255,255,255,0.1);border-radius:2px;height:3px;overflow:hidden;">
+              <div id="drawerCacheProgressBar" style="height:100%;background:var(--accent, #7c6af7);border-radius:2px;width:0%;transition:width 0.3s;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;">
+              <span id="drawerCacheProgressText" style="font-size:10px;opacity:0.5;"></span>
+              <button id="drawerCacheCancelBtn" data-i18n="cache.cancel" style="font-size:10px;opacity:0.5;background:none;border:none;color:var(--fg);cursor:pointer;padding:0;">cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-section" id="helpSection">
+        <div class="drawer-menu-item" id="drawerHelpItem" role="button" tabindex="0" style="cursor:pointer;">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="help.menu_item">Help &amp; tutorial</span>
+        </div>
+        <div class="drawer-menu-item" id="drawerAboutItem" role="button" tabindex="0" style="cursor:pointer;">
+          <svg class="drawer-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span class="drawer-menu-label" data-i18n="about.menu_item">About</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>

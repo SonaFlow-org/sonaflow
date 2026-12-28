@@ -1,0 +1,201 @@
+<!-- Section: Users -->
+<section class="admin-section" id="section-users">
+  <div class="admin-section-header">
+    <h2 class="admin-section-title" data-i18n="users.title">Users</h2>
+    <button class="btn btn-primary" id="btnShowCreate" data-pro-lock="multi_user">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span data-i18n="users.new_user">New User</span>
+    </button>
+  </div>
+
+  <!-- Create Form -->
+  <form class="form-card" id="formCreate" hidden>
+    <div class="form-card-title" data-i18n="users.create_title">New User</div>
+    <div class="form-grid">
+      <div class="field">
+        <label class="field-label" data-i18n="users.login">Login</label>
+        <input class="form-input" type="text" id="newLogin" name="username" placeholder="ivanov" autocomplete="username">
+      </div>
+      <div class="field">
+        <label class="field-label" data-i18n="users.display_name">Display Name</label>
+        <input class="form-input" type="text" id="newDisplayName" placeholder="Ivan Ivanov" autocomplete="name">
+      </div>
+      <div class="field">
+        <label class="field-label" data-i18n="users.password">Password</label>
+        <input class="form-input" type="password" id="newPassword" name="password" autocomplete="new-password">
+      </div>
+      <div class="field" data-edition-feature="user_roles">
+        <label class="field-label" data-i18n="users.role">Role</label>
+        <select class="form-input" id="newRole">
+          <option value="user" data-i18n="users.role_user">User — regular user</option>
+          <option value="children" data-i18n="users.role_children">Children — no 18+ content</option>
+          <option value="admin" data-i18n="users.role_admin">Admin — administrator</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="btnCreateUser">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span data-i18n="users.btn_create">Create</span>
+      </button>
+      <button type="button" class="btn btn-ghost" id="btnCancelCreate" data-i18n="users.btn_cancel">Cancel</button>
+    </div>
+  </form>
+
+  <!-- Users Table -->
+  <div class="table-wrap">
+    <table id="usersTable" class="admin-table">
+      <thead>
+        <tr>
+          <th class="col-id" data-i18n="users.table_id">ID</th>
+          <th class="col-login" data-i18n="users.table_login">Login</th>
+          <th class="col-name" data-i18n="users.table_name">Name</th>
+          <th class="col-role" data-i18n="users.table_role">Role</th>
+          <th class="col-date" data-i18n="users.table_created">Created</th>
+          <th class="col-date" data-i18n="users.table_last_seen">Last Seen</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody id="usersBody">
+        <tr class="admin-user-row"><td colspan="7" class="text-mute admin-table-loading" data-i18n="status.loading">Loading data…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Edit Form -->
+  <form class="form-card form-card--edit" id="formEdit" hidden>
+    <div class="form-card-title"><span data-i18n="users.edit_title">Edit</span>: <span id="editUserName" class="sessions-user"></span></div>
+    <input type="hidden" id="editUserId">
+    <div class="avatar-edit">
+      <div class="user-avatar user-avatar--lg" id="editAvatarPreview"></div>
+      <div class="avatar-edit-body">
+        <div class="avatar-edit-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAvatarUpload" data-i18n="users.avatar_upload">Upload picture</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAvatarRemove" data-i18n="users.avatar_remove" hidden>Remove</button>
+          <input type="file" id="editAvatarFile" accept="image/*" hidden>
+        </div>
+        <div class="avatar-edit-row">
+          <input class="form-input" type="email" id="editAvatarEmail" autocomplete="off" placeholder="name@example.com" data-i18n-title="users.avatar_hint" title="Looks the picture up on Libravatar and Gravatar once. Only a hash of the address is sent.">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAvatarFind" data-i18n="users.avatar_find">Find by email</button>
+        </div>
+        <div class="avatar-edit-hint" data-i18n="users.avatar_hint">Looks the picture up on Libravatar and Gravatar once. Only a hash of the address is sent.</div>
+      </div>
+    </div>
+    <div class="form-grid form-grid--compact">
+      <div class="field">
+        <label class="field-label" data-i18n="users.display_name">Display Name</label>
+        <input class="form-input" type="text" id="editDisplayName" autocomplete="name">
+      </div>
+      <div class="field" data-edition-feature="user_roles">
+        <label class="field-label" data-i18n="users.role">Role</label>
+        <select class="form-input" id="editRole">
+          <option value="user" data-i18n="users.role_user">User — regular user</option>
+          <option value="children" data-i18n="users.role_children">Children — no 18+ content</option>
+          <option value="admin" data-i18n="users.role_admin">Admin — administrator</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label" data-i18n="users.password_hint">New password (leave empty to keep)</label>
+        <input class="form-input" type="password" id="editPassword" name="password" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <div class="field field--token" data-edition-feature="subsonic">
+        <label class="field-label">Subsonic API Token</label>
+        <code class="form-token" id="editSubsonicSlot">—</code>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="btnSaveEdit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span data-i18n="users.btn_save">Save Changes</span>
+      </button>
+      <button type="button" class="btn btn-ghost" id="btnCancelEdit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <span data-i18n="users.btn_cancel">Cancel</span>
+      </button>
+    </div>
+
+    <!-- Active Sessions -->
+    <div class="admin-form-divider" id="sessionsBlock">
+      <div class="admin-form-header">
+        <div class="form-card-title" data-i18n="users.active_sessions">Active Sessions</div>
+        <div class="session-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSessions">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+            <span data-i18n="users.sessions_load">Load</span>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnCloseOtherSessions">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <span data-i18n="users.sessions_close_others">Close others</span>
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap table-wrap--compact" id="sessionsWrap" hidden>
+        <table class="admin-table admin-table--compact">
+          <thead>
+            <tr>
+              <th data-i18n="users.table_name">Name</th>
+              <th data-i18n="users.table_token">Token</th>
+              <th data-i18n="users.table_ip">IP</th>
+              <th data-i18n="users.table_device">Device</th>
+              <th data-i18n="users.table_activity">Activity</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sessionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Library access -->
+    <div class="admin-form-divider" id="libVisBlock">
+      <div class="lib-roots-panel">
+        <div class="lib-roots-head">
+          <div>
+            <div class="lib-roots-title" data-i18n="libvis.title">Library access</div>
+            <div class="lib-roots-subtitle" id="libVisStatus" data-i18n="libvis.folders_hint">Personal folders below stay visible even when the switches hide the rest</div>
+          </div>
+        </div>
+        <div class="lib-roots-dedup-row">
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-libvis-pref="see_shared_roots">
+            <span data-i18n="libvis.shared_roots">Show mounted folders</span>
+          </label>
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-libvis-pref="see_others_downloads">
+            <span data-i18n="libvis.others_downloads">Show other users' downloads</span>
+          </label>
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-libvis-pref="see_others_uploads">
+            <span data-i18n="libvis.others_uploads">Show other users' uploads</span>
+          </label>
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-libvis-pref="see_others_imports">
+            <span data-i18n="libvis.others_imports">Show other users' imports</span>
+          </label>
+        </div>
+        <div class="lib-roots-subtitle lib-rights-title" data-i18n="rights.title">What this user may do</div>
+        <div class="lib-roots-dedup-row">
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-user-right="can_upload">
+            <span data-i18n="rights.upload">Upload music</span>
+          </label>
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-user-right="can_download">
+            <span data-i18n="rights.download">Download through plugins</span>
+          </label>
+          <label class="lib-roots-dedup">
+            <input type="checkbox" data-user-right="can_mark_18plus">
+            <span data-i18n="rights.mark_18plus">Mark tracks 18+</span>
+          </label>
+        </div>
+        <div class="lib-root-add">
+          <input id="libVisPath" class="lib-root-input" type="text" data-i18n-placeholder="library.root_path_placeholder" placeholder="D:\Music or /music">
+          <input id="libVisName" class="lib-root-name-input" type="text" data-i18n-placeholder="library.root_name_placeholder" placeholder="Name">
+          <button type="button" class="btn btn-primary" id="btnLibVisAdd" data-i18n="libvis.add">Add folder</button>
+        </div>
+        <div class="lib-roots-list" id="libVisFolders"></div>
+      </div>
+    </div>
+  </form>
+</section>

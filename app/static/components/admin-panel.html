@@ -1,0 +1,27 @@
+<div class="admin-panel-wrapper">
+  <header class="admin-header">
+    <div class="admin-container">
+      <div class="admin-header-inner">
+        <h1 class="admin-title" data-i18n="admin.control_panel">Control Panel</h1>
+        <div class="admin-tabs lib-tabs" id="adminTabsRow">
+          <button class="lib-tab active" data-section="status" data-server-only="true" data-i18n="admin.tab_status">Status</button>
+          <button class="lib-tab" data-section="users" data-server-only="true" data-i18n="admin.tab_users">Users</button>
+          <button class="lib-tab" data-section="providers" data-admin-only="true" data-edition-feature="providers plugins" data-i18n="admin.tab_providers">Plugins</button>
+          <button class="lib-tab" data-section="charts" data-admin-only="true" data-edition-feature="charts_ui" data-capability="charts" data-i18n="admin.tab_charts">Charts</button>
+          <button class="lib-tab" data-section="visualizers" data-server-only="true" data-i18n="admin.tab_visualizers">Visualizers</button>
+          <button class="lib-tab" data-section="apikeys" data-server-only="true" data-i18n="admin.tab_apikeys">API</button>
+          <button class="lib-tab" data-section="system" data-i18n="admin.tab_system">System</button>
+          <button class="lib-tab" data-section="optimize" data-public="true" data-i18n="admin.tab_optimize">Optimize</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <!-- Dynamic content area -->
+    <div id="adminContent"></div>
+    
+    <!-- Modals container -->
+    <div id="adminModals"></div>
+  </main>
+</div>

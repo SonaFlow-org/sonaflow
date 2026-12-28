@@ -1,0 +1,116 @@
+/* The queue panel (queue-panel.js): docked on a wide window, over the page on a narrow one */
+.queue-panel {
+  --queue-w: 380px;
+  position: fixed;
+  z-index: 9;
+  top: var(--topbar-h, 57px);
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0 0;
+  background: var(--bg-1);
+  border-left: 1px solid var(--border);
+}
+body.player-active:not(.player-minimized) .queue-panel {
+  bottom: calc(var(--player-layout-h, 120px) + var(--player-layout-gap, 0px));
+}
+.queue-head { display: flex; align-items: center; gap: 6px; padding: 0 12px 10px 16px; }
+.queue-title { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
+.queue-title small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--fg-mute); }
+.queue-panel > .lib-search-row { margin: 0; padding: 0 12px 10px; }
+.queue-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 6px 16px;
+}
+.queue-body > #playlistEmptyHint { margin: 48px 20px 0; text-align: center; }
+.queue-scrim { position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, 0.55); }
+
+/* Rows as on a phone, whatever the window */
+.queue-panel #playlistContent .track {
+  grid-template-columns: 40px 12px minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  gap: 3px 8px;
+  padding: 6px 10px;
+}
+.queue-panel #playlistContent :is(.track-cover, .track-storage-indicators, .track-meta) { grid-row: 1 / 3; }
+.queue-panel #playlistContent .track-cover { grid-column: 1; }
+.queue-panel #playlistContent .track-storage-indicators { grid-column: 2; }
+.queue-panel #playlistContent .track-meta { grid-column: 3; min-width: 0; }
+.queue-panel #playlistContent .track-actions { grid-column: 4; grid-row: 1; align-self: end; justify-self: end; }
+.queue-panel #playlistContent .track-time-box { display: flex; grid-column: 4; grid-row: 2; align-self: start; justify-self: center; justify-content: center; }
+.queue-panel #playlistContent .track-duration { display: block; font-size: 10px; line-height: 1; }
+.queue-panel #playlistContent :is(.track-size, .track-date) { display: none; }
+.queue-panel #playlistContent .track-mobile-menu-btn { width: 30px; height: 30px; }
+
+/* Docked: the page takes what is left */
+html.queue-docked { --queue-dock: 380px; }
+html.queue-docked .main {
+  width: calc(100% - var(--queue-dock));
+  box-sizing: border-box;
+  margin-left: max(0px, calc((100% - var(--queue-dock) - 960px) / 2));
+}
+html.queue-docked [data-view="lab"]:not([hidden]) { right: var(--queue-dock); }
+html.queue-docked .scroll-btns { right: calc(var(--queue-dock) + 24px); }
+html.queue-docked .action-bar { left: calc((100% - var(--queue-dock)) / 2); max-width: min(860px, calc(100% - var(--queue-dock) - 24px)); }
+
+/* Over the page: a drawer, on a phone the whole screen above the player */
+html.queue-over .queue-panel { z-index: 45; top: 0; width: min(440px, 100%); }
+html.queue-over .queue-head { touch-action: none; }
+html.queue-over body { overflow: hidden; }
+.queue-panel.is-entering { animation: queue-in .18s ease-out; }
+@keyframes queue-in { from { transform: translateX(24px); opacity: 0; } }
+@media (max-width: 620px) {
+  html.queue-over .queue-panel { width: 100%; border-left: 0; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  @keyframes queue-in { from { transform: translateY(24px); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .queue-panel.is-entering { animation: none; } }
+body.is-fullscreen .queue-panel,
+body.player-video-mode.is-fullscreen .queue-panel { display: none; }
+
+/* Carrying tracks with the mouse (track-carry.js) */
+.carry-ghost {
+  position: fixed;
+  z-index: 140;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg-2);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  pointer-events: none;
+}
+.carry-ghost img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+.carry-ghost span { min-width: 0; padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carry-line { position: fixed; z-index: 139; height: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.carry-line[hidden] { display: none; }
+body.is-carrying, body.is-carrying * { cursor: grabbing !important; user-select: none; }
+.queue-panel.is-drop-target { box-shadow: inset 0 0 0 1px var(--accent); }
+.lib-folder-tab.is-drop-target,
+[data-queue-toggle].is-drop-target { border-color: var(--accent) !important; color: var(--accent); background: rgba(25, 227, 177, 0.16) !important; }
+
+/* Buttons that open it */
+.queue-top-btn { display: none; }
+body:not(.player-active) .queue-top-btn,
+body.player-minimized .queue-top-btn { display: inline-flex; }
+.queue-top-btn.is-active { color: var(--accent); }
+@media (max-width: 620px) {
+  .player-bar:not(.is-expanded) .player-queue-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+}

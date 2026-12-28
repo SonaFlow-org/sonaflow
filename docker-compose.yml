@@ -1,0 +1,31 @@
+services:
+  sonaflow:
+    # Prebuilt image from GitHub Container Registry; replace the two lines with
+    # `build: ./app` to build from this checkout instead.
+    image: ghcr.io/sonaflow-org/sonaflow:latest
+    # Pin a release once you are happy with it, and upgrade on purpose
+    # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.73
+    container_name: sonaflow
+    restart: unless-stopped
+
+    # Direct access. Behind a reverse proxy, drop this and see the README.
+    ports:
+      - "8000:8000"
+
+    environment:
+      # Folders scanned and added as library roots on the first start, as paths
+      # INSIDE the container, separated by ":". Mount them under volumes below.
+      # Leave it empty to add folders by hand in Admin -> Library instead.
+      MUSIC_DIRS: /music
+    env_file:
+      - .env
+
+    volumes:
+      # --- your music: change the left side, keep the right side ---
+      - /srv/music:/music:ro
+      # A second collection is another line here plus /music2 in MUSIC_DIRS:
+      # - /mnt/nas/flac:/music2:ro
+
+      # --- what the server keeps; back this up and the install is backed up ---
+      - ./data:/data   # database, uploads, artwork, plugins, logs

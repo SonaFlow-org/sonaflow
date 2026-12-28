@@ -1,0 +1,37 @@
+# Build context is ./app (build.sh, scripts/build_edition.py).
+# Must stay in context: VERSION (copied by build.sh), edition.json,
+# requirements-ml.txt / requirements-llm.txt (read at runtime), seed/, static/.
+
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets and local runtime state
+.env
+.env.*
+*.session
+*.session-journal
+cookies*.txt
+*.log
+
+# Editor and OS junk
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Not needed inside the image
+Dockerfile
+.dockerignore
+**/*.md

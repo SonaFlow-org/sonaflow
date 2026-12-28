@@ -1,0 +1,53 @@
+{
+  "edition": "oss",
+  "runtime": "source",
+  "requires_license": false,
+  "upsell_url": "https://sonaflow.org/pro",
+  "activation": true,
+  "features": {
+    "charts_ui": true,
+    "downloads_ui": true,
+    "providers": false,
+    "fx": false,
+    "speed": false,
+    "pwa": true,
+    "plugins": true,
+    "subsonic": false,
+    "remote": false,
+    "sharing": false,
+    "sync": false,
+    "lab_advanced": false,
+    "multi_user": true,
+    "auto_backups": false,
+    "auto_scan": false,
+    "upsell": true,
+    "user_roles": true
+  },
+  "limits": {
+    "eq_bands": 15,
+    "cache_gb": 0,
+    "users": 5
+  },
+  "pack_pubkey": "764d20dc4409f5473aafe5114d25259f7e8d88ee4980ae1b583eccbd000ee69e",
+  "pack_source": {
+    "registry": "https://registry.sonaflow.org",
+    "repo": "sonaflow-pro/pack"
+  },
+  "license_limits": {
+    "pro": {
+      "users": 20
+    },
+    "business": {
+      "users": 0
+    }
+  },
+  "license_app": {
+    "api": "https://license.paidtowallet.com",
+    "tenant": "s_UUjQfS8X3SE",
+    "product": "edpUrbLC",
+    "genesis": "f9190f8b4cb3dce7524dcf705b95a1157a33f1e7027197d73cceceb17b3affe9"
+  },
+  "license_portal_url": "https://paidtowallet.com/orders",
+  "build_id": "cfbf99afbca11f24",
+  "core_hash": "35c250bb060310e12f0197bfdc07cec062fe1b3c92f8af373b00c74c311c0927"
+}

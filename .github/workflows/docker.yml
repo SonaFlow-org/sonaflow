@@ -1,0 +1,91 @@
+name: Docker image
+
+# Builds the image on every push to main, on version tags and every third day
+# (fresh base image and system packages between releases), and publishes it to
+# GitHub Container Registry as ghcr.io/<owner>/<repository>. The image must start
+# and answer before it replaces the published tags.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  schedule:
+    - cron: "23 3 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image name and version
+        id: meta
+        run: |
+          {
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "version=$(cat VERSION)"
+            echo "sha_short=$(git rev-parse --short HEAD)"
+            echo "day=$(date -u +%F)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Login to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy VERSION into the build context
+        run: cp VERSION app/VERSION
+
+      - name: Build (local, not pushed yet)
+        uses: docker/build-push-action@v7
+        with:
+          context: ./app
+          load: true
+          push: false
+          pull: true
+          platforms: linux/amd64
+          build-args: |
+            GIT_SHA=${{ steps.meta.outputs.sha_short }}
+            CACHE_DAY=${{ steps.meta.outputs.day }}
+          labels: |
+            org.opencontainers.image.title=SonaFlow
+            org.opencontainers.image.description=Self-hosted music server and player
+            org.opencontainers.image.url=https://sonaflow.org
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0
+          tags: sonaflow:candidate
+          cache-from: type=registry,ref=${{ steps.meta.outputs.image }}:cache
+          cache-to: type=registry,ref=${{ steps.meta.outputs.image }}:cache,mode=max
+
+      - name: Start the image and ask for its health
+        run: |
+          set -eu
+          docker rm -f sf-smoke >/dev/null 2>&1 || true
+          docker run -d --name sf-smoke -e ADMIN_LOGIN=admin -e ADMIN_PASSWORD="$(head -c 18 /dev/urandom | base64)" sonaflow:candidate >/dev/null
+          ok=0
+          for i in $(seq 1 30); do
+            if docker exec sf-smoke python -c "import sys, urllib.request as r; u = 'http://127.0.0.1:8000'; sys.exit(0 if b'true' in r.urlopen(u + '/api/health', timeout=3).read() and r.urlopen(u + '/favicon.ico', timeout=3).status == 200 else 1)" 2>/dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          [ "$ok" = 1 ] || docker logs --tail 80 sf-smoke
+          docker rm -f sf-smoke >/dev/null
+          [ "$ok" = 1 ]
+
+      - name: Push
+        run: |
+          set -eu
+          for tag in latest "${{ steps.meta.outputs.version }}"; do
+            docker tag sonaflow:candidate "${{ steps.meta.outputs.image }}:$tag"
+            docker push "${{ steps.meta.outputs.image }}:$tag"
+          done

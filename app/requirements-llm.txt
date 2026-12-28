@@ -1,0 +1,3 @@
+# Prebuilt CPU wheels — avoids building llama.cpp from source (no compiler in the slim image).
+--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+llama-cpp-python>=0.3.2

@@ -1,0 +1,18 @@
+[package]
+name = "tagtool"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Read and write audio tags for SonaFlow: one process, JSON in and out"
+
+# Unlike the dsp crate (zero deps, builds for wasm/android/ios), this one runs
+# only on the server platform, so a tag library is allowed here.
+[dependencies]
+lofty = "0.22"
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 2
+lto = true
+strip = true

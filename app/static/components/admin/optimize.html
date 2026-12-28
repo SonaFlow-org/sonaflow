@@ -1,0 +1,64 @@
+<section class="admin-section" id="section-optimize">
+
+  <div class="admin-section-header">
+    <h2 class="admin-section-title" data-i18n="optimize.master_title">Master Switch</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-op"><strong data-i18n="optimize.master_label">Energy Saving Mode</strong></td>
+          <td class="col-desc text-mute" data-i18n="optimize.master_subtitle">Enables or disables energy saving mode entirely. The same toggle is available in the side menu.</td>
+          <td class="col-actions">
+            <div class="admin-toggle admin-toggle-master" id="powerSaveMasterPanel"><div></div></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 32px">
+    <h2 class="admin-section-title" data-i18n="optimize.look_title">Look and Motion</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody id="lookListAdmin">
+        <!-- List generated dynamically via JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-section-header" style="margin-top: 32px">
+    <h2 class="admin-section-title" data-i18n="optimize.exceptions_title">Energy Saving Exceptions</h2>
+  </div>
+  <div class="table-wrap">
+    <div class="table-wrap-hint" data-i18n="optimize.exceptions_subtitle">Enabled (green) toggles ALLOW respective effects to work even when energy saving is active. By default, all are disabled for maximum efficiency.</div>
+    <table class="admin-table system-table">
+      <thead>
+        <tr>
+          <th class="col-op" data-i18n="system.col_setting">Setting</th>
+          <th class="col-desc" data-i18n="system.col_description">Description</th>
+          <th class="col-actions" data-i18n="system.col_value">Value</th>
+        </tr>
+      </thead>
+      <tbody id="optimizeListAdmin">
+        <!-- List generated dynamically via JS -->
+      </tbody>
+    </table>
+  </div>
+
+</section>

@@ -1,0 +1,180 @@
+<!-- Section: System Status -->
+<section class="admin-section" id="section-status">
+  <div class="admin-section-header" data-user-section>
+    <h2 class="admin-section-title" data-i18n="status.title">System Status</h2>
+    <button class="btn btn-primary" id="btnRefreshStats">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+      <span data-i18n="status.refresh">Refresh Status</span>
+    </button>
+  </div>
+
+  <div class="stats-grid" id="statsGrid">
+
+    <!-- Library -->
+    <div class="stats-card">
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.library_overview">Library</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </span>
+      </div>
+      <div class="stats-rows">
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.downloaded_tracks">Downloaded</span>
+          <span class="stats-row-val" id="statTracks">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.library_total">In Library</span>
+          <span class="stats-row-val" id="statLibraryTotal">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.server_db">Database</span>
+          <span class="stats-row-val" id="statServerDb">—</span>
+        </div>
+      </div>
+      <div class="stats-card-foot"></div>
+    </div>
+
+    <!-- Disk -->
+    <div class="stats-card">
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.disk_free">Disk Free</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10h-10z"/></svg>
+        </span>
+      </div>
+      <div class="stats-card-val" id="statDiskFree">—</div>
+      <div class="stats-card-foot">
+        <div class="stats-progress-container">
+          <div class="stats-progress-bar" id="diskProgressBar" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local DB -->
+    <div class="stats-card" id="statLocalDbCard" data-user-section>
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.local_db" data-i18n-title="status.local_db_hint"
+             title="Kept by this browser or installed app (IndexedDB), not on the server: the library list opens instantly and works offline">Browser DB (metadata)</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </span>
+      </div>
+      <div class="stats-card-val" id="statLocalDb">—</div>
+      <div class="stats-card-foot">
+        <button class="btn btn-success stats-card-action" id="btnUpdateLocalDb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+          <span data-i18n="status.update_db">Update DB</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Divider: Cache -->
+    <div data-user-section style="grid-column: 1 / -1; padding: 12px 0 4px; color: var(--text-muted, #888); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border-top: 1px solid var(--border, rgba(255,255,255,0.08));">
+      <span data-i18n="status.cache_section">Cache</span>
+    </div>
+
+    <!-- Audio Cache (Browser) -->
+    <div class="stats-card" id="statBrowserCacheCard" data-user-section>
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.browser_cache">Track Blob Cache (browser)</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="10" y1="12" x2="10.01" y2="12"/></svg>
+        </span>
+      </div>
+      <div class="stats-card-val" id="statBrowserCache">—</div>
+      <div class="stats-rows" style="margin-top: 8px">
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.tracks_count">Tracks</span>
+          <span class="stats-row-val" id="statBrowserCacheCount">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.cache_limit">Limit</span>
+          <span class="stats-row-val" id="statBrowserCacheLimit">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.browser">Browser</span>
+          <span class="stats-row-val" id="statBrowserCacheBrowser">—</span>
+        </div>
+      </div>
+      <div class="stats-card-foot">
+        <button class="btn btn-danger stats-card-action" id="btnClearTrackCache">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span data-i18n="status.clear_cache">Clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Covers (Browser) -->
+    <div class="stats-card" id="statApiCacheCard" data-user-section>
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.api_cache">Covers &amp; API Cache (PWA)</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </span>
+      </div>
+      <div class="stats-card-val" id="statApiCacheSize">—</div>
+      <div class="stats-rows" style="margin-top: 8px">
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.files_count">Files</span>
+          <span class="stats-row-val" id="statApiCacheCount">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.cache_limit">Limit</span>
+          <span class="stats-row-val" id="statApiCacheLimit">—</span>
+        </div>
+      </div>
+      <div class="stats-card-foot">
+        <button class="btn btn-danger stats-card-action" id="btnClearApiCache">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span data-i18n="status.clear_cache">Clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Server Cache -->
+    <div class="stats-card" id="statServerCacheCard">
+      <div class="stats-card-head">
+        <div class="stats-card-label" data-i18n="status.server_cache">Server Cache</div>
+        <span class="stats-card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+        </span>
+      </div>
+      <div class="stats-card-val" id="statServerCache">—</div>
+      <div class="stats-rows" style="margin-top: 8px">
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.covers">Covers</span>
+          <span class="stats-row-val" id="statServerCacheImages">—</span>
+        </div>
+        <div class="stats-row">
+          <span class="stats-row-label" data-i18n="status.transcoding">Transcoding</span>
+          <span class="stats-row-val" id="statServerCacheMusic">—</span>
+        </div>
+        <!-- Rows for plugin-owned caches are appended here from the manifest. -->
+      </div>
+      <div class="stats-card-foot">
+        <button class="btn btn-danger stats-card-action" id="btnClearServerCache">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span data-i18n="status.clear_cache">Clear</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="admin-form-divider">
+    <div class="form-card-title" data-i18n="status.versions">Versions</div>
+    <div id="statsVersions" class="stats-versions"></div>
+  </div>
+
+  <div class="admin-form-divider">
+    <div class="form-card-title" data-i18n="status.module_health">Module Health</div>
+    <div id="healthList" class="health-list">
+      <div class="health-item-loading" data-i18n="status.loading">Loading data…</div>
+    </div>
+  </div>
+
+  <div class="stats-meta">
+    <span id="sysInfo">—</span>
+  </div>
+</section>

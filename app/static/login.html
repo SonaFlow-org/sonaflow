@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0d12">
+  <title data-i18n="login.title">Login — SonaFlow</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+  <link rel="icon" type="image/webp" sizes="192x192" href="/static/img/brand-disc.webp">
+  <link rel="apple-touch-icon" href="/static/img/logo.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script>
+    // A session made here may belong to another user: the app checks it before restoring
+    try { localStorage.setItem("__sf_identity_unverified", "1"); } catch (e) {}
+    // Same pre-paint guard as index.html: hold labels invisible until the module
+    // below translates them, so a Russian UI never flashes the English default.
+    try {
+      var _lang = localStorage.getItem("sf_lang")
+        || String((navigator.languages || [navigator.language || ""])[0] || "").toLowerCase().split("-")[0];
+      if (_lang && _lang !== "en") {
+        document.documentElement.setAttribute("data-i18n-pending", "1");
+        setTimeout(function () {
+          document.documentElement.removeAttribute("data-i18n-pending");
+        }, 3000);
+      }
+    } catch (e) { }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html[data-i18n-pending] [data-i18n] { visibility: hidden; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-0);
+      color: var(--fg);
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--bg-0);
+      position: relative;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 40px 36px 36px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      z-index: 2;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .logo-mark { display: block; border-radius: 50%; filter: drop-shadow(0 0 10px rgba(25, 227, 177, 0.35)); }
+
+
+    .logo-name {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-name span { color: var(--accent); }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--fg-dim);
+      margin-bottom: 24px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--fg-dim);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .login-input {
+      width: 100%;
+      height: 42px;
+      font-size: 15px;
+    }
+
+    .error {
+      background: rgba(255, 90, 110, 0.12);
+      border: 1px solid rgba(255, 90, 110, 0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .error.visible { display: block; }
+
+    .login-submit {
+      width: 100%;
+      margin-top: 8px;
+      min-height: 42px;
+      font-size: 14px;
+    }
+
+    .qr-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 14px;
+      color: var(--fg-mute);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .qr-divider::before, .qr-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .qr-btn {
+      width: 100%;
+      min-height: 40px;
+      font-size: 13px;
+      background: transparent;
+      border: 1px solid var(--border-hi);
+      color: var(--fg-dim);
+    }
+    .qr-btn:hover { color: var(--fg); }
+
+    #qrBox { text-align: center; }
+    .qr-svg {
+      display: inline-block;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px;
+      line-height: 0;
+      margin: 4px 0 14px;
+    }
+    /* Must fit whole on any screen: cap by card width AND viewport height */
+    .qr-svg svg {
+      width: min(230px, 68vw, 44vh);
+      height: min(230px, 68vw, 44vh);
+      display: block;
+    }
+    .qr-hint {
+      font-size: 12px;
+      color: var(--fg-dim);
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .qr-status {
+      font-size: 12px;
+      color: var(--accent);
+      min-height: 16px;
+      margin-bottom: 14px;
+    }
+    .qr-status.expired { color: var(--danger); }
+    .qr-word {
+      font-family: var(--font-mono, monospace);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      color: var(--fg);
+      margin: 2px 0 10px;
+      min-height: 26px;
+    }
+    .qr-back { margin-top: 2px; }
+
+    .site-link {
+      display: block;
+      width: fit-content;
+      margin: 20px auto 0;
+      font-size: 12px;
+      color: var(--fg-mute);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .site-link:hover, .site-link:focus-visible { color: var(--accent); }
+
+    /* Canvas background */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+    }
+
+    /* Mobile: backdrop-filter is a GPU heater — flat surfaces instead */
+    @media (pointer: coarse) {
+      .login-card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="login-card">
+    <div class="logo">
+      <img class="logo-mark" src="/static/img/brand-disc.webp" width="34" height="34" alt="">
+      <span class="logo-name">Sona<span>Flow</span></span>
+    </div>
+
+    <h1 data-i18n="login.header">Sign in to account</h1>
+
+
+    <div class="error" id="error"></div>
+
+    <form id="form" autocomplete="on" method="POST">
+      <div class="field">
+        <label for="login" data-i18n="login.username">Username</label>
+        <input class="form-input login-input" id="login" name="username" type="text" autocomplete="username" autofocus required>
+      </div>
+      <div class="field">
+        <label for="password" data-i18n="login.password">Password</label>
+        <input class="form-input login-input" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary login-submit" id="btn" type="submit" data-i18n="login.button">Sign In</button>
+    </form>
+
+    <div class="qr-divider" id="qrDivider" data-i18n="login.qr_divider">or</div>
+    <button class="btn qr-btn" id="qrBtn" type="button" data-i18n="login.qr_button">Log in with QR code</button>
+    <div id="qrBox" hidden>
+      <div class="qr-svg" id="qrSvg"></div>
+      <div class="qr-word" id="qrWord"></div>
+      <div class="qr-hint" data-i18n="login.qr_hint">Scan with your phone camera where you are already logged in to SonaFlow</div>
+      <div class="qr-status" id="qrStatus"></div>
+      <button class="btn qr-btn qr-back" id="qrBack" type="button" data-i18n="login.qr_back">Back to password login</button>
+    </div>
+
+    <a class="site-link" href="https://sonaflow.org" target="_blank" rel="nofollow noopener noreferrer">sonaflow.org</a>
+  </div>
+
+  <script>
+  (function () {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, raf;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); rebuildLayout(); });
+
+    /* ── palette ── */
+    const ACCENT   = [25, 227, 177];   // #19e3b1
+    const ACCENT2  = [56, 130, 220];   // blue tint
+    const BG       = '#07090b';
+
+    function rgba(c, a) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+
+    /* ── orbs ── */
+    let orbs = [];
+    function rebuildLayout() {
+      orbs = [
+        { x: W * 0.15, y: H * 0.25, r: 220, phase: 0,    spd: 0.0006, c: ACCENT  },
+        { x: W * 0.85, y: H * 0.70, r: 280, phase: 2.1,  spd: 0.0008, c: ACCENT2 },
+        { x: W * 0.50, y: H * 0.55, r: 180, phase: 4.2,  spd: 0.0005, c: ACCENT  },
+      ];
+    }
+    rebuildLayout();
+
+    /* ── particles ── */
+    const PCOUNT = 70;
+    const particles = [];
+    const NOTES = ['♪','♫','♩','♬'];
+
+    function mkParticle(fresh) {
+      return {
+        x:     fresh ? Math.random() * W : Math.random() * W,
+        y:     fresh ? Math.random() * H : H + 10,
+        vy:    -(0.15 + Math.random() * 0.45),
+        vx:    (Math.random() - 0.5) * 0.25,
+        size:  0.8 + Math.random() * 1.8,
+        alpha: 0.08 + Math.random() * 0.35,
+        isNote: Math.random() < 0.08,
+        note:  NOTES[Math.floor(Math.random() * NOTES.length)],
+        noteSize: 11 + Math.random() * 10,
+      };
+    }
+    for (let i = 0; i < PCOUNT; i++) particles.push(mkParticle(true));
+
+    /* ── eq bars ── */
+    const NBARS = 80;
+    const eqBars = Array.from({ length: NBARS }, () => ({
+      h:   Math.random() * 0.25,
+      tgt: Math.random() * 0.25,
+      vel: 0,
+    }));
+
+    // "Life-like" synthetic simulation
+    let noiseSeed = Math.random() * 100;
+    function simulateSpectrum(t) {
+      noiseSeed += 0.01;
+      for (let i = 0; i < NBARS; i++) {
+        const b = eqBars[i];
+        const freqX = i / NBARS;
+        
+        // 1. Base ambient "breath" using sine waves
+        let val = 0.05 + Math.sin(t * 1.5 + freqX * 8) * 0.05;
+        val += Math.sin(t * 3.2 - freqX * 12) * 0.03;
+        
+        // 2. Low-frequency "bass" pulse
+        const bassTrigger = Math.sin(t * 4) > 0.8 ? 1 : 0;
+        if (freqX < 0.2) {
+          val += bassTrigger * (0.3 * (1 - freqX / 0.2));
+        }
+
+        // 3. High-frequency "shimmer" (noise)
+        val += Math.pow(Math.random(), 10) * 0.15;
+
+        // Apply to target
+        if (val > b.tgt) b.tgt = val;
+      }
+    }
+
+    /* ── grid ── */
+    function drawGrid() {
+      const cols = 20, rows = 12;
+      const cw = W / cols, rh = H / rows;
+      ctx.strokeStyle = rgba(ACCENT, 0.025);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = 0; c <= cols; c++) {
+        ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, H);
+      }
+      for (let r = 0; r <= rows; r++) {
+        ctx.moveTo(0, r * rh); ctx.lineTo(W, r * rh);
+      }
+      ctx.stroke();
+    }
+
+    /* ── waves ── */
+    function drawWaves(t) {
+      const configs = [
+        { amp: 18, freq: 0.0055, spd: 0.40, alpha: 0.10, lw: 1.2, c: ACCENT  },
+        { amp: 12, freq: 0.0080, spd: 0.60, alpha: 0.07, lw: 1.0, c: ACCENT2 },
+        { amp: 26, freq: 0.0035, spd: 0.25, alpha: 0.06, lw: 1.5, c: ACCENT  },
+      ];
+      configs.forEach(({ amp, freq, spd, alpha, lw, c }, wi) => {
+        const baseY = H * (0.38 + wi * 0.07);
+        ctx.beginPath();
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = rgba(c, alpha);
+        for (let x = 0; x <= W; x += 4) {
+          const y = baseY
+            + Math.sin(x * freq + t * spd) * amp
+            + Math.cos(x * 0.0025 + t * spd * 0.7) * amp * 0.45;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+    }
+
+    /* ── orb glows ── */
+    function drawOrbs(t) {
+      orbs.forEach(o => {
+        const pulse = Math.sin(t * o.spd * 1000 + o.phase) * 0.4 + 0.7;
+        const r = o.r * pulse;
+        const grd = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+        grd.addColorStop(0,   rgba(o.c, 0.07));
+        grd.addColorStop(0.5, rgba(o.c, 0.03));
+        grd.addColorStop(1,   rgba(o.c, 0));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    /* ── particles draw ── */
+    function drawParticles() {
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -20) { Object.assign(p, mkParticle(false)); }
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = rgba(ACCENT, 1);
+        if (p.isNote) {
+          ctx.font = `${p.noteSize}px serif`;
+          ctx.fillText(p.note, p.x, p.y);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    /* ── eq bars draw ── */
+    function drawEq() {
+      const barW   = W / NBARS;
+      const maxH   = H * 0.22;
+      const mirror = H * 0.10;
+
+      for (let i = 0; i < NBARS; i++) {
+        const b = eqBars[i];
+        // spring towards target
+        b.vel  += (b.tgt - b.h) * 0.18;
+        b.vel  *= 0.72;
+        b.h    += b.vel;
+        // decay target
+        b.tgt  *= 0.93;
+        if (b.tgt < 0.02) b.tgt = 0.02 + Math.random() * 0.04;
+
+        const bh  = b.h * maxH;
+        const x   = i * barW;
+
+        // main bar (bottom up)
+        const grd = ctx.createLinearGradient(x, H - bh, x, H);
+        grd.addColorStop(0, rgba(ACCENT,  0.85));
+        grd.addColorStop(1, rgba(ACCENT,  0.10));
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = grd;
+        ctx.fillRect(x + 1, H - bh, barW - 2, bh);
+
+        // mirror (top down, faint)
+        const grd2 = ctx.createLinearGradient(x, 0, x, bh * 0.35);
+        grd2.addColorStop(0, rgba(ACCENT2, 0.18));
+        grd2.addColorStop(1, rgba(ACCENT2, 0));
+        ctx.fillStyle = grd2;
+        ctx.fillRect(x + 1, 0, barW - 2, bh * 0.35);
+
+        // peak dot
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = rgba(ACCENT, 1);
+        ctx.fillRect(x + 1, H - bh - 2, barW - 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* ── scanline vignette ── */
+    function drawVignette() {
+      const grd = ctx.createRadialGradient(W/2, H/2, H * 0.3, W/2, H/2, H * 0.85);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    /* ── main loop ── */
+    let t0 = null;
+    function frame(ts) {
+      if (!t0) t0 = ts;
+      const t = (ts - t0) / 1000;
+
+      // simulation instead of random spikes
+      simulateSpectrum(t);
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+
+      drawGrid();
+      drawOrbs(t);
+      drawWaves(t);
+      drawParticles();
+      drawEq();
+      drawVignette();
+
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  })();
+  </script>
+
+  <script type="module">
+    import { L, translatePage, getCurrentLang } from '/static/js/modules/i18n.js';
+    import { fetchWithCsrf } from '/static/js/utils.js';
+    import { setDeviceName } from '/static/js/modules/remote/device-name.js';
+    import { warmLibrarySnapshot } from '/static/js/modules/library-warmup.js';
+
+    if ('serviceWorker' in navigator) {
+      if (document.readyState === 'complete') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      } else {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }, { once: true });
+      }
+    }
+
+
+    const form = document.getElementById('form');
+    const errEl = document.getElementById('error');
+    const btn = document.getElementById('btn');
+    let _loginLibraryWarmupPromise = null;
+    let _loginLibraryWarmupController = null;
+
+    function kickLoginLibraryWarmup() {
+      if (_loginLibraryWarmupPromise) return _loginLibraryWarmupPromise;
+      _loginLibraryWarmupController = new AbortController();
+      _loginLibraryWarmupPromise = (async () => {
+        try {
+          await warmLibrarySnapshot({
+            fetchFull: false,
+            signal: _loginLibraryWarmupController.signal,
+          });
+        } catch (e) {
+          if (e?.name === "AbortError") return;
+          console.warn("Login library warmup failed", e);
+        }
+      })();
+      return _loginLibraryWarmupPromise;
+    }
+
+    function cancelLoginLibraryWarmup() {
+      try { _loginLibraryWarmupController?.abort(); } catch {}
+      _loginLibraryWarmupController = null;
+      _loginLibraryWarmupPromise = null;
+    }
+
+    // Init translations
+    translatePage();
+    document.title = L('login.title');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.remove('visible');
+      btn.disabled = true;
+      btn.textContent = L('login.logging_in');
+
+      try {
+        let deviceId = "";
+        try {
+          deviceId = localStorage.getItem("sf_device_id") || "";
+          if (!deviceId) {
+            const gen = (window.crypto && crypto.randomUUID)
+              ? crypto.randomUUID()
+              : Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                  b => b.toString(16).padStart(2, "0")).join("");
+            localStorage.setItem("sf_device_id", gen);
+            deviceId = gen;
+          }
+        } catch {}
+
+        const res = await fetchWithCsrf('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            login: document.getElementById('login').value,
+            password: document.getElementById('password').value,
+            device_id: deviceId || null,
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          kickLoginLibraryWarmup();
+          const match = data.device_match || {};
+          if (match.skip) {
+            if (match.default_name) setDeviceName(match.default_name);
+            window.location.replace('/');
+            return;
+          }
+          await _showDeviceMatchModal(match.candidates || [], match.default_name || '');
+        } else {
+          const data = await res.json().catch(() => ({}));
+          const wait = res.status === 429 && Number(res.headers.get('Retry-After'));
+          errEl.textContent = wait ? L('login.error_wait').replace('{sec}', wait)
+            : res.status === 401 ? L('login.error_fail') : data.detail || L('login.error_fail');
+          errEl.classList.add('visible');
+        }
+      } catch {
+        errEl.textContent = L('login.error_conn');
+        errEl.classList.add('visible');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = L('login.button');
+      }
+    });
+
+    // ---------- QR login (device pairing) ----------
+    const qrBtn = document.getElementById('qrBtn');
+    const qrBox = document.getElementById('qrBox');
+    const qrSvg = document.getElementById('qrSvg');
+    const qrWord = document.getElementById('qrWord');
+    const qrStatus = document.getElementById('qrStatus');
+    const qrDivider = document.getElementById('qrDivider');
+    const qrBack = document.getElementById('qrBack');
+    let _qrAbort = null;
+
+    // QR replaces the login form entirely so it always fits the screen
+    function setQrMode(on) {
+      form.hidden = on;
+      errEl.classList.remove('visible');
+      qrDivider.hidden = on;
+      qrBtn.hidden = on;
+      qrBox.hidden = !on;
+    }
+
+    function _sleep(ms, signal) {
+      return new Promise(r => {
+        const t = setTimeout(r, ms);
+        signal?.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true });
+      });
+    }
+
+    // One code lifecycle: 'approved' | 'expired' | 'error' | 'aborted'
+    async function runQrSession(signal) {
+      let deviceId = '';
+      try { deviceId = localStorage.getItem('sf_device_id') || ''; } catch {}
+      let data;
+      try {
+        const res = await fetch('/auth/qr/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ device_id: deviceId || null }),
+          signal,
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        data = await res.json();
+      } catch { return signal.aborted ? 'aborted' : 'error'; }
+
+      qrSvg.innerHTML = data.svg; // server-generated SVG
+      qrWord.textContent = data.pair_word || '';
+      qrStatus.classList.remove('expired');
+      qrStatus.textContent = L('login.qr_waiting');
+
+      const deadline = Date.now() + (data.expires_in || 180) * 1000;
+      const pollUrl = `/auth/qr/poll?code=${encodeURIComponent(data.code)}&secret=${encodeURIComponent(data.poll_secret)}`;
+      while (!signal.aborted && Date.now() < deadline) {
+        await _sleep(2000, signal);
+        if (signal.aborted) return 'aborted';
+        try {
+          const r = await fetch(pollUrl, { signal });
+          if (!r.ok) continue;
+          const status = (await r.json()).status;
+          if (status === 'approved') return 'approved';
+          if (status === 'expired') return 'expired';
+        } catch { /* transient — keep polling */ }
+      }
+      return signal.aborted ? 'aborted' : 'expired';
+    }
+
+    qrBtn.addEventListener('click', async () => {
+      _qrAbort?.abort();
+      const abort = new AbortController();
+      _qrAbort = abort;
+      setQrMode(true);
+      while (!abort.signal.aborted) {
+        const result = await runQrSession(abort.signal);
+        if (result === 'approved') {
+          qrStatus.textContent = L('login.qr_success');
+          kickLoginLibraryWarmup();
+          window.location.replace('/');
+          return;
+        }
+        if (result === 'aborted') return;
+        if (result === 'error') {
+          qrStatus.classList.add('expired');
+          qrStatus.textContent = L('login.error_conn');
+          await _sleep(5000, abort.signal);
+          continue;
+        }
+        // expired -> auto-renew the code (TV may sit on this screen a while);
+        // small pause keeps us clear of the server's per-IP 2s limiter
+        await _sleep(2500, abort.signal);
+      }
+    });
+
+    qrBack.addEventListener('click', () => {
+      _qrAbort?.abort();
+      _qrAbort = null;
+      setQrMode(false);
+    });
+
+    async function _showDeviceMatchModal(candidates, defaultName) {
+      // Always shown after login: name this device, or claim one you already have.
+      // Identity is the localStorage device_id — no browser fingerprint.
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;backdrop-filter:blur(4px);';
+      const box = document.createElement('div');
+      box.className = 'login-card';
+      const title = L('login.device_modal_title') || 'Which device is this?';
+      const hint = L('login.device_modal_hint') || 'Name this device, or pick one you already use.';
+      const nameLabel = L('login.device_modal_name') || 'Device name';
+      const existingLabel = L('login.device_modal_existing') || 'Or an existing device:';
+      // Claiming a device merges this machine into it: one profile, one queue,
+      // for good. Worth saying out loud — the list looks like a harmless picker.
+      const existingWarn = L('login.device_modal_existing_warn')
+        || 'Pick one only if this is the same machine — the two share settings and the queue afterwards.';
+      box.innerHTML = `
+        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">${title}</div>
+        <div style="font-size:12px;color:var(--fg-dim);margin-bottom:14px;line-height:1.4;">${hint}</div>
+        <label for="devName">${nameLabel}</label>
+        <input class="form-input login-input" id="devName" type="text" maxlength="64" style="margin-bottom:12px;">
+        <button class="btn btn-primary login-submit" id="newDevBtn" style="margin-top:0;">
+          ${L('login.device_modal_new') || 'Continue as this device'}
+        </button>
+        <div id="existingLabel" style="font-size:12px;color:var(--fg-dim);margin:16px 0 4px;">${existingLabel}</div>
+        <div id="existingWarn" style="font-size:11px;color:var(--fg-mute);margin:0 0 8px;line-height:1.35;">${existingWarn}</div>
+        <div id="candList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      `;
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+
+      const nameInput = box.querySelector('#devName');
+      nameInput.value = defaultName || '';
+      nameInput.focus();
+      nameInput.select();
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); box.querySelector('#newDevBtn').click(); }
+      });
+
+      const kindLabel = (kind) => {
+        if (!kind) return '';
+        return L(`devices.kind_${kind}`) || kind;
+      };
+      const formatSeen = (value) => {
+        if (!value) return '';
+        const raw = String(value).replace(' ', 'T');
+        const d = new Date(raw.endsWith('Z') ? raw : `${raw}Z`);
+        if (Number.isNaN(d.getTime())) return String(value);
+        return d.toLocaleString(getCurrentLang() === 'ru' ? 'ru-RU' : 'en-US', {
+          day: '2-digit', month: '2-digit', year: '2-digit',
+          hour: '2-digit', minute: '2-digit',
+        });
+      };
+
+      const list = box.querySelector('#candList');
+      const setChoosing = () => {
+        cancelLoginLibraryWarmup();
+        box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        nameInput.disabled = true;
+      };
+
+      // No existing devices — hide the "or existing" section entirely.
+      if (!candidates.length) {
+        box.querySelector('#existingLabel').style.display = 'none';
+        box.querySelector('#existingWarn').style.display = 'none';
+      }
+      candidates.forEach((c, idx) => {
+        const btnC = document.createElement('button');
+        btnC.className = 'btn';
+        btnC.style.cssText = 'flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px;font-size:13px;text-align:left;font-family:var(--font-sans);letter-spacing:normal;';
+        const titleLine = document.createElement('div');
+        titleLine.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;';
+        const name = document.createElement('span');
+        name.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        const label = kindLabel(c.kind) || 'Device';
+        name.textContent = c.name || c.ua_label || `${label} · ${String(c.token_short || idx + 1).slice(0, 8)}`;
+        const kind = document.createElement('span');
+        kind.style.cssText = 'font-size:11px;color:var(--fg-mute);text-transform:capitalize;';
+        kind.textContent = label;
+        titleLine.append(name, kind);
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:11px;color:var(--fg-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        const parts = [];
+        if (c.online) parts.push(L('devices.online') || 'online');
+        const seen = formatSeen(c.last_seen_at || c.created_at);
+        if (seen) parts.push(`${L('devices.seen') || 'seen'} ${seen}`);
+        if (c.ua_label && c.ua_label !== name.textContent) parts.push(c.ua_label);
+        if (c.ip_label) parts.push(c.ip_label);
+        meta.textContent = parts.join(' · ');
+        btnC.append(titleLine, meta);
+        btnC.addEventListener('click', async () => {
+          setChoosing();
+          btnC.style.opacity = '0.72';
+          meta.textContent = L('login.linking_device') || 'Linking device...';
+          try {
+            await fetchWithCsrf('/auth/link-device', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                target_token_short: c.token_short,
+                target_device_id: c.device_id || null,
+              }),
+            });
+            if (c.device_id) {
+              try { localStorage.setItem("sf_device_id", c.device_id); } catch {}
+            }
+          } catch {}
+          window.location.replace('/');
+        });
+        list.appendChild(btnC);
+      });
+
+      box.querySelector('#newDevBtn').addEventListener('click', () => {
+        const chosen = (nameInput.value || '').trim();
+        if (chosen) setDeviceName(chosen);
+        setChoosing();
+        window.location.replace('/');
+      });
+    }
+
+  </script>
+</body>
+</html>

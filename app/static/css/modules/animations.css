@@ -1,0 +1,119 @@
+/* =========================================================
+   Animations & Keyframes
+   ========================================================= */
+
+@keyframes glow-drift {
+  from { transform: translate(-50%, 0) scale(1); }
+  to   { transform: translate(-48%, 3vh) scale(1.05); }
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.4); }
+  50%      { transform: scaleY(1.0); }
+}
+
+@keyframes lib-item-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes loader-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(0.96); }
+}
+
+@keyframes cover-placeholder-pulse {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(0.96); }
+}
+
+/* Fallback/Duplicate for popover-in if not explicitly defined elsewhere */
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 3D Cube Transitions */
+/* Modern Slide Transitions */
+.view-transition-container {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.view-transition-wrapper {
+  width: 100%;
+  will-change: transform, opacity;
+}
+
+/* Old content is taken out of flow so the incoming content occupies the top of
+   the container instead of stacking below it (which caused a vertical jump). */
+.view-transition-container .view-transition-wrapper.out {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.view-transition-container.slide-left .out {
+  animation: slide-out-left 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.view-transition-container.slide-left .in {
+  animation: slide-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.view-transition-container.slide-right .out {
+  animation: slide-out-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.view-transition-container.slide-right .in {
+  animation: slide-in-left 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes slide-out-left {
+  to { transform: translateX(-30%); opacity: 0; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes slide-out-right {
+  to { transform: translateX(30%); opacity: 0; }
+}
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* Highlight for jumping to track */
+.jump-highlight {
+  animation: jump-highlight-anim 2s ease-out;
+}
+
+@keyframes jump-highlight-anim {
+  0%   { background-color: rgba(255, 255, 255, 0.2); }
+  100% { background-color: transparent; }
+}
+
+
+@keyframes btn-busy-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
