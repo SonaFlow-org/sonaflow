@@ -1,16 +1,15 @@
 name: Docker image
 
-# Builds the image on every push to main, on version tags and every third day
-# (fresh base image and system packages between releases), and publishes it to
+# Builds the image on version tags and once a week (fresh base image and system
+# packages between releases); a push to main builds nothing. Publishes it to
 # GitHub Container Registry as ghcr.io/<owner>/<repository>. The image must start
 # and answer before it replaces the published tags.
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   schedule:
-    - cron: "23 3 */3 * *"
+    - cron: "23 3 * * 1"
   workflow_dispatch:
 
 permissions:
