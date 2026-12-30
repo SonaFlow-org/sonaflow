@@ -5,7 +5,7 @@ services:
     image: ghcr.io/sonaflow-org/sonaflow:latest
     # Pin a release once you are happy with it, and upgrade on purpose
     # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
-    # image: ghcr.io/sonaflow-org/sonaflow:1.0.79
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.80
     container_name: sonaflow
     restart: unless-stopped
 
