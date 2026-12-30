@@ -201,6 +201,8 @@ async def get_subsonic_user(
                 return row
 
     log.warning(f"Subsonic auth failed for user {u}: invalid credentials")
+    if t:  # The digest cannot be checked against a password: only its hash is stored
+        raise SubsonicAuthError(40, "Wrong login or token. Use the token from your SonaFlow profile, not the password")
     raise SubsonicAuthError(40, "Wrong username or password")
 
 
@@ -562,6 +564,15 @@ async def stream(id: str, f: str = "xml", user: Any = Depends(get_subsonic_user)
 async def download(id: str, f: str = "xml", user: Any = Depends(get_subsonic_user), db: aiosqlite.Connection = Depends(get_db)):
     return await stream(id=id, f=f, user=user, db=db)
 
+def _cover_variant(size: Optional[int]) -> str:
+    """The smallest stored picture that is not blurry at this size; no size asks for the original."""
+    import image_cache
+    for name in ("thumb", "medium"):
+        if size and 0 < size <= image_cache.COVER_VARIANTS[name]["max_side"]:
+            return name
+    return "source"
+
+
 @router.get("/getCoverArt.view")
 async def get_cover_art(id: str, size: Optional[int] = None, user: Any = Depends(get_subsonic_user), db: aiosqlite.Connection = Depends(get_db)):
     scope = await _scope(db, user)
@@ -588,7 +599,7 @@ async def get_cover_art(id: str, size: Optional[int] = None, user: Any = Depends
         return Response(status_code=404)
 
     import image_cache
-    variant = "thumb" if size and size <= 300 else "full"
+    variant = _cover_variant(size)
     img = None
     if row["cover_url"]:
         try:

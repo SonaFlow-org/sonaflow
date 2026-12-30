@@ -80,6 +80,17 @@ class SubsonicTests(unittest.TestCase):
             self.assertEqual(self.call("ping", **way)["status"], "ok", way)
         self.assertEqual(login_guard._tries, {})
 
+    def test_a_password_sent_as_a_digest_is_answered_with_the_way_in(self):
+        for login in ("anna", "nobody"):
+            digest = hashlib.md5(b"rightsalt").hexdigest()
+            error = self.call("ping", u=login, t=digest, s="salt")["error"]
+            self.assertEqual(error["code"], 40)
+            self.assertIn("token from your SonaFlow profile", error["message"])
+
+    def test_cover_size_follows_the_request(self):
+        sizes = {None: "source", 0: "source", 64: "thumb", 192: "thumb", 300: "medium", 640: "medium", 1000: "source"}
+        self.assertEqual({s: subsonic._cover_variant(s) for s in sizes}, sizes)
+
     def test_browse_and_play(self):
         me = {"apiKey": "tok-anna"}
         found = self.call("search3", query="Song", **me)["searchResult3"]["song"]
