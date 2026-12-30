@@ -308,6 +308,7 @@ async def qr_poll(code: str, secret: str, request: Request, response: Response,
 @router.get("/me")
 async def me(
     request: Request,
+    response: Response,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Returns current authenticated user or 401."""
@@ -321,6 +322,8 @@ async def me(
         import demo_access
         if await demo_access.gate(token, bool(user.is_admin), request.headers.get("user-agent", "")):
             raise HTTPException(401, "demo_ended")
+        from routes.demo import renew_cookies
+        renew_cookies(request, response, token)
     await touch_session(
         token,
         db,

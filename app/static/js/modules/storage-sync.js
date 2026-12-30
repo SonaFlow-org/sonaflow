@@ -146,7 +146,7 @@ const UI_MAP = {
   "sf_eq_enabled": [], "sf_eq_preamp": [],
   "sf_eq_bands": [],
   "sf_eq_band_count": [],
-  "sf_peq_enabled": [], "sf_peq_bands": [], "sf_headphones": [],
+  "sf_peq_bands": [], "sf_headphones": [],
   "sf_eq_auto_preamp": [],
   "sf_transcoding": ["settingTranscoding", "burgerTranscodingToggle"],
   "sf_explorer_view_style": [],

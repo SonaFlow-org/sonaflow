@@ -201,12 +201,23 @@ function spectrumWanted() {
   try { return (Settings.get("sf_visualizer_style") || "off") !== "off"; } catch { return false; }
 }
 
-function syncChainNeeded() {
+let _chainOffTimer = null;
+let _chainOn = false;
+// Past the longest ramp in the chain, so switching off fades instead of stepping.
+const CHAIN_OFF_DELAY_MS = 1600;
+
+function syncChainNeeded(settled = false) {
+  clearTimeout(_chainOffTimer);
   // The visualizer is a chain consumer too: its FFT frames only exist while
   // the chain sits in the sink, so DSP mode keeps it for a selected visualizer
   // even with every effect off. native-dry stays dry — no spectrum by design.
   const needed = !nativeChainDisabled() &&
     (chainNeeded(readChainSettings(1)) || spectrumWanted());
+  if (_chainOn && !needed && !settled) {
+    _chainOffTimer = setTimeout(() => syncChainNeeded(true), CHAIN_OFF_DELAY_MS);
+    return;
+  }
+  _chainOn = needed;
   player()?.setDspEnabled(needed);
   // No chain in the sink means no FFT frames; the visualizer bridge listens.
   try { window.dispatchEvent(new CustomEvent("sf-native-chain", { detail: { needed } })); } catch {}

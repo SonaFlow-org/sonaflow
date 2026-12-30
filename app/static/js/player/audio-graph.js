@@ -41,7 +41,8 @@ export function readChainSettings(playbackRate = 1, sampleRate = 0) {
     eqTarget,
     eqBands: solveEqBands(eqTarget, EQ_FREQUENCIES, sampleRate),
     preamp: _num("sf_eq_preamp", 1.0),
-    peqEnabled: Settings.get("sf_peq_enabled") === true,
+    // One power switch for both equalizers.
+    peqEnabled: Settings.get("sf_eq_enabled") === true,
     peqBands: normalizeBands(Settings.get("sf_peq_bands")),
     autoPreamp: Settings.get("sf_eq_auto_preamp") !== false,
     // "new" or "car": the chain as it sounds now, or as it sounded before
@@ -165,6 +166,8 @@ export function eqPeakGainDb(h) {
 // compensation alone — the flag takes the control over and the manual value
 // waits. Every EQ and FX change lands here so the two stay in step;
 // h.autoPreampDb is what the panel shows.
+const AUTO_RELEASE_TC = 0.25;
+
 function syncPreamp(h, immediate, tc = 0.01) {
   let value = h.settings.preamp;
   h.autoPreampDb = 0;
@@ -173,6 +176,8 @@ function syncPreamp(h, immediate, tc = 0.01) {
     const comp = peak > 0 ? -peak : 0;
     h.autoPreampDb = -comp;
     value = Math.pow(10, comp / 20);
+    // Down with the change that asked for it, back up slowly (tau::AUTO_RELEASE_MS).
+    if (value > h.preamp.gain.value) tc = Math.max(tc, AUTO_RELEASE_TC);
   }
   _set(h, h.preamp.gain, value, immediate, tc);
 }

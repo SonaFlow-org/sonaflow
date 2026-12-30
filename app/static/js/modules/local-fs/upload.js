@@ -10,6 +10,7 @@ import { escapeHtml, fetchWithCsrf } from "../../utils.js";
 import { listTracks, markUploaded, patchTrack } from "./store.js";
 import { fileForTrackId } from "./playback.js";
 import { fastHash } from "./hash.js";
+import { uploadFile } from "../upload-client.js";
 import { dlog, dwarn } from "./debug.js";
 
 const LABEL_NAME = "From phone";
@@ -99,19 +100,12 @@ function selectedIds(modal) {
 async function sendOne(record, labelId) {
   const found = await fileForTrackId(record.id);
   if (!found?.file) return false;
-  const form = new FormData();
-  form.append("files", found.file, record.name);
-  if (labelId) form.append("label_id", String(labelId));
-  const res = await fetchWithCsrf("/api/upload", { method: "POST", body: form });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const results = await res.json().catch(() => []);
-  const status = Array.isArray(results) ? results[0]?.status : null;
+  const { status } = await uploadFile(found.file, { name: record.name, labelId: labelId ?? null });
   dlog("uploaded", record.relPath, status);
   return status !== "skipped";
 }
 
-// One at a time on purpose: /api/upload reads the whole file into memory
-// server-side, and a phone on mobile data cannot afford parallel uploads.
+// One at a time on purpose: a phone on mobile data cannot afford parallel uploads.
 async function sendAll(records, statusEl) {
   const label = await ensureLabel().catch((err) => {
     dwarn("label failed", err);

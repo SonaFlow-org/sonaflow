@@ -116,7 +116,6 @@ function applyShareSettings(s) {
   if (s.eq_preamp !== undefined) Settings.set("sf_eq_preamp", s.eq_preamp, { sync: false, emit: true });
   if (s.eq_enabled !== undefined) Settings.set("sf_eq_enabled", s.eq_enabled, { sync: false, emit: true });
   if (Array.isArray(s.peq_bands)) Settings.set("sf_peq_bands", JSON.stringify(s.peq_bands), { sync: false, emit: true });
-  if (s.peq_enabled !== undefined) Settings.set("sf_peq_enabled", s.peq_enabled === true, { sync: false, emit: true });
   if (s.auto_preamp !== undefined) Settings.set("sf_eq_auto_preamp", s.auto_preamp === true, { sync: false, emit: true });
   if (s.fx) {
     FX_KEYS.forEach(k => {

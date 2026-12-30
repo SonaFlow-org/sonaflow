@@ -5,11 +5,11 @@
 import { libState } from "./state.js";
 import { showToast, showLabelInput, confirmAction, toggleDropdown, removeCustomDropdown } from "./ui-utils.js";
 import { toastWithUndo } from "./undo-toast.js";
-import { escapeHtml, fetchWithCsrf, postJsonSmart, userCan } from "../utils.js";
+import { fetchWithCsrf, postJsonSmart, userCan } from "../utils.js";
 import { labelsFetch, labelsPostJson, labelKey, parseLabelKey, localLabelsOn } from "./labels-local.js";
 import { L } from "./i18n.js";
 import { Settings } from "./storage-sync.js";
-import { storages } from "./storages.js";
+import { showUploadPanel, collectUploadFiles } from "./upload-panel.js";
 import { menuNodes, ICONS } from "./menu-items.js";
 import { normalizeLocal } from "../player/state.js";
 import { registerContextTarget, ctxAnchor } from "./context-menu.js";
@@ -357,11 +357,11 @@ export function renderFolderTabs() {
 
       if (e.dataTransfer.files.length > 0) {
         if (label.virtual || !userCan("can_upload")) return;
-        const files = await collectUploadFiles(e.dataTransfer.items);
+        const files = await collectUploadFiles(e.dataTransfer.items).catch(() => []);
         if (files.length > 0) {
           openUploadPanel(label, files);
         } else {
-          showToast("No supported audio files found", "info");
+          showToast(L("upload.none_found"), "info");
         }
         return;
       }
@@ -847,257 +847,12 @@ export function openFolderDropdown(anchor, target, { topItems = [], prefill = ""
   });
 }
 
-// ---------- Upload helpers ----------
-
-async function collectUploadFiles(items) {
-  const files = [];
-
-  async function readEntry(entry) {
-    if (entry.isFile) {
-      return new Promise((resolve) => entry.file((f) => resolve(f), () => resolve(null)));
-    }
-    if (entry.isDirectory) {
-      const reader = entry.createReader();
-      const all = [];
-      while (true) {
-        const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
-        if (!batch.length) break;
-        all.push(...batch);
-      }
-      const nested = await Promise.all(all.map(readEntry));
-      return nested.flat().filter(Boolean);
-    }
-    return null;
-  }
-
-  for (const item of (items || [])) {
-    if (item.kind !== "file") continue;
-    const entry = item.webkitGetAsEntry?.();
-    if (entry) {
-      const result = await readEntry(entry);
-      if (Array.isArray(result)) files.push(...result);
-      else if (result) files.push(result);
-    } else {
-      const f = item.getAsFile?.();
-      if (f) files.push(f);
-    }
-  }
-
-  const AUDIO_RE = /\.(mp3|flac|m4a|ogg|wav|aac|opus)$/i;
-  return files.filter((f) => f && AUDIO_RE.test(f.name));
-}
-
-export function openUploadPanel(label, preloadedFiles = []) {
-  document.querySelector(".upload-overlay")?.remove();
-
-  const overlay = document.createElement("div");
-  overlay.className = "upload-overlay";
-
-  const panel = document.createElement("div");
-  panel.className = "upload-panel";
-
-  const header = document.createElement("div");
-  header.className = "upload-panel-header";
-  header.innerHTML = `
-    <span class="upload-panel-title">Upload to <strong>${escapeHtml(label.name)}</strong></span>
-    <button class="upload-panel-close" title="Close">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  `;
-
-  const fileInput = document.createElement("input");
-  fileInput.type = "file";
-  fileInput.multiple = true;
-  fileInput.accept = "audio/*,.mp3,.flac,.m4a,.ogg,.wav,.aac,.opus";
-  fileInput.style.display = "none";
-
-  const dirInput = document.createElement("input");
-  dirInput.type = "file";
-  dirInput.multiple = true;
-  dirInput.setAttribute("webkitdirectory", "");
-  dirInput.style.display = "none";
-
-  const dropzone = document.createElement("div");
-  dropzone.className = "upload-dropzone";
-  dropzone.innerHTML = `
-    <svg class="upload-dropzone-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="17 8 12 3 7 8"/>
-      <line x1="12" y1="3" x2="12" y2="15"/>
-    </svg>
-    <p class="upload-dropzone-text">Drop files or folders here</p>
-    <div class="upload-dropzone-actions">
-      <button class="upload-action-btn" type="button">Add Files</button>
-      <button class="upload-action-btn" type="button">Add Folder</button>
-    </div>
-  `;
-
-  const fileList = document.createElement("div");
-  fileList.className = "upload-file-list";
-  fileList.style.display = "none";
-
-  // One toggle per storage a plugin registered; none registered, no rows.
-  const targetRows = storages().map((s) => {
-    const id = `uploadTarget_${s.id}_${Date.now()}`;
-    const row = document.createElement("div");
-    row.className = "upload-target-row";
-    row.dataset.storage = s.id;
-    row.innerHTML = `
-      <label class="upload-target-toggle" for="${id}">
-        <input type="checkbox" id="${id}" checked>
-        <span class="upload-target-track"><span class="upload-target-thumb"></span></span>
-        <span class="upload-target-label"></span>
-      </label>
-    `;
-    row.querySelector(".upload-target-label").textContent = s.label();
-    return row;
-  });
-
-  const submitBtn = document.createElement("button");
-  submitBtn.className = "upload-submit-btn";
-  submitBtn.type = "button";
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Select files to upload";
-
-  panel.appendChild(header);
-  panel.appendChild(fileInput);
-  panel.appendChild(dirInput);
-  panel.appendChild(dropzone);
-  panel.appendChild(fileList);
-  for (const row of targetRows) panel.appendChild(row);
-  panel.appendChild(submitBtn);
-  overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-
-  const selectedFiles = [];
-
-  function updateUI() {
-    fileList.innerHTML = "";
-    if (!selectedFiles.length) {
-      fileList.style.display = "none";
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Select files to upload";
-      return;
-    }
-    fileList.style.display = "block";
-    let toUpload = 0;
-    for (const f of selectedFiles) {
-      const item = document.createElement("div");
-      item.className = "upload-file-item" + (f._dup ? " is-duplicate" : "");
-      const sizeMB = (f.size / 1048576).toFixed(1);
-      item.innerHTML = `
-        <span class="upload-file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
-        ${f._dup
-          ? '<span class="upload-file-badge">already uploaded</span>'
-          : `<span class="upload-file-size">${sizeMB} MB</span>`}
-        <button class="upload-file-remove" type="button" title="Remove">×</button>
-      `;
-      item.querySelector(".upload-file-remove").addEventListener("click", () => {
-        const idx = selectedFiles.indexOf(f);
-        if (idx !== -1) selectedFiles.splice(idx, 1);
-        updateUI();
-      });
-      fileList.appendChild(item);
-      if (!f._dup) toUpload++;
-    }
-    const linked = selectedFiles.length - toUpload;
-    submitBtn.disabled = false;
-    if (toUpload > 0 && linked > 0) {
-      submitBtn.textContent = `Upload ${toUpload} file${toUpload !== 1 ? "s" : ""} (+${linked} linked)`;
-    } else if (toUpload > 0) {
-      submitBtn.textContent = `Upload ${toUpload} file${toUpload !== 1 ? "s" : ""}`;
-    } else {
-      submitBtn.textContent = `Link ${linked} file${linked !== 1 ? "s" : ""} (already uploaded)`;
-    }
-  }
-
-  const AUDIO_RE = /\.(mp3|flac|m4a|ogg|wav|aac|opus)$/i;
-
-  function addFiles(list) {
-    let added = 0;
-    for (const f of list) {
-      if (!AUDIO_RE.test(f.name)) continue;
-      if (selectedFiles.some((x) => x.name === f.name && x.size === f.size)) continue;
-      selectedFiles.push(f);
-      added++;
-    }
-    if (!added && list.length) showToast("No supported audio files found", "info");
-    updateUI();
-  }
-
-  if (preloadedFiles.length) addFiles(preloadedFiles);
-
-  // Close
-  header.querySelector(".upload-panel-close").addEventListener("click", () => overlay.remove());
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
-  const onKey = (e) => { if (e.key === "Escape") { overlay.remove(); document.removeEventListener("keydown", onKey); } };
-  document.addEventListener("keydown", onKey);
-
-  // File picker buttons
-  const [addFilesBtn, addFolderBtn] = dropzone.querySelectorAll(".upload-action-btn");
-  addFilesBtn.addEventListener("click", () => fileInput.click());
-  addFolderBtn.addEventListener("click", () => dirInput.click());
-  fileInput.addEventListener("change", () => { addFiles(Array.from(fileInput.files)); fileInput.value = ""; });
-  dirInput.addEventListener("change", () => { addFiles(Array.from(dirInput.files)); dirInput.value = ""; });
-
-  // Internal drag-and-drop on dropzone
-  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.add("is-drag-over"); });
-  dropzone.addEventListener("dragleave", (e) => { if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove("is-drag-over"); });
-  dropzone.addEventListener("drop", async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropzone.classList.remove("is-drag-over");
-    const files = await collectUploadFiles(e.dataTransfer.items);
-    addFiles(files);
-  });
-
-  // Submit
-  submitBtn.addEventListener("click", async () => {
-    if (!selectedFiles.length) return;
-    const storeTo = targetRows.filter((r) => r.querySelector("input[type=checkbox]").checked).map((r) => r.dataset.storage);
-    submitBtn.disabled = true;
-    const origText = submitBtn.textContent;
-    submitBtn.textContent = "Uploading…";
-
-    const fd = new FormData();
-    for (const f of selectedFiles) fd.append("files", f);
-    if (label.id != null) fd.append("label_id", String(label.id));
-    if (storeTo.length) fd.append("store_to", storeTo.join(","));
-
-    try {
-      const res = await fetchWithCsrf("/api/upload", { method: "POST", body: fd });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Upload failed", "error");
-        submitBtn.disabled = false;
-        submitBtn.textContent = origText;
-        return;
-      }
-      const results = await res.json();
-      const queued = results.filter((r) => r.status === "queued").length;
-      const linked = results.filter((r) => r.status === "linked").length;
-      const skipped = results.filter((r) => r.status === "skipped");
-      const parts = [];
-      if (queued) parts.push(`${queued} uploading`);
-      if (linked) parts.push(`${linked} linked`);
-      if (skipped.length) {
-        parts.push(`${skipped.length} rejected: ${skipped.map((r) => `${r.filename} (${r.reason})`).join(", ")}`);
-      }
-      if (!queued && !linked) {
-        showToast(parts.join(", ") || "Nothing uploaded", "error");
-        submitBtn.disabled = false;
-        submitBtn.textContent = origText;
-        return;
-      }
-      showToast(parts.join(", "), skipped.length ? "warning" : "info");
-      overlay.remove();
+export function openUploadPanel(label, files = []) {
+  showUploadPanel(label, files, {
+    onAdded: async () => {
       await loadLabels();
       if (_refreshLibraryFn) _refreshLibraryFn();
       else if (_renderLibraryListFn) _renderLibraryListFn();
-    } catch {
-      showToast("Upload error", "error");
-      submitBtn.disabled = false;
-      submitBtn.textContent = origText;
-    }
+    },
   });
 }

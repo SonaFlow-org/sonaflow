@@ -16,10 +16,11 @@ import { initOffscreen, offscreenRenderer, makeOffscreenProxy } from "./visualiz
 import {
   EQ_FREQUENCIES, readChainSettings, buildProcessingChain, chainNeeded,
   applyPreamp, applyEqEnabled, applyPeqBand, applyPeqEnabled,
-  applyAutoPreamp, readAutoPreampDb, readLimiterReductionDb, applyVoicing, applyLoud, applyCompressor,
+  applyAutoPreamp, readLimiterReductionDb, applyVoicing, applyLoud, applyCompressor,
   applyWidener, applyBass, applyMoreBass, applyCrystal, applySlowSmooth,
   applyWarm, applyReverb, warmUpEngine,
 } from "./dsp/engine.js";
+import { eqPeakGainDb } from "./audio-graph.js";
 import { normalizeBand, normalizeBands } from "./eq-presets-apo.js";
 import { solveEqBands } from "./eq-solve.js";
 import { usesNativePlayerPath, nativeChainDisabled, nativeSpectrumSource } from "./native-player.js";
@@ -505,13 +506,22 @@ async function loadVisualizerByStyle(style, forceRefresh = false) {
 }
 
 let _chainBypassed = false;
+let _bypassTimer = null;
+// Past the longest ramp in the chain (the auto-preamp's release): cutting the
+// chain out earlier turns the fade into a step.
+const BYPASS_DELAY_MS = 1600;
 
 // Disconnect the whole EQ/FX chain when nothing is enabled: an idle chain of
 // ~45 nodes still costs every render quantum and causes dropouts under CPU load.
-function _updateChainBypass() {
+function _updateChainBypass(settled = false) {
   if (!_audioCtx || !_mixerGainNode || !_chain || !_analyser) return;
+  clearTimeout(_bypassTimer);
   const bypass = !chainNeeded(_chainSettings);
   if (bypass === _chainBypassed) return;
+  if (bypass && !settled) {
+    _bypassTimer = setTimeout(() => _updateChainBypass(true), BYPASS_DELAY_MS);
+    return;
+  }
   _chainBypassed = bypass;
   try {
     if (bypass) {
@@ -1909,13 +1919,19 @@ export function setEqPreamp(val) {
   _updateChainBypass();
 }
 
+/// The power of the whole equalizer: the sliders and the parametric bands.
 export function setEqEnabled(enabled) {
   _chainSettings.eqEnabled = enabled;
+  _chainSettings.peqEnabled = enabled;
+  _chainSettings.peqBands = normalizeBands(_chainSettings.peqBands);
   let target = {};
   try { target = JSON.parse(Settings.get("sf_eq_bands") || "{}") || {}; } catch {}
   _chainSettings.eqTarget = target;
   _chainSettings.eqBands = solveEqBands(target, EQ_FREQUENCIES, getEqSampleRate());
-  if (_chain) applyEqEnabled(_chain, enabled, _chainSettings.eqBands);
+  if (_chain) {
+    applyEqEnabled(_chain, enabled, _chainSettings.eqBands);
+    applyPeqEnabled(_chain, enabled, _chainSettings.peqBands);
+  }
   _updateChainBypass();
 }
 
@@ -1931,12 +1947,14 @@ export function setAutoPreamp(enabled) {
   _updateChainBypass();
 }
 
-/// Promise of what the auto-preamp takes off right now, in dB, or null. The
-/// Web Audio graph knows at once; the wasm and native engines compute it
-/// inside the chain and answer through their metrics.
+let _peakProbe = null;
+
+/// What the auto-preamp takes off with the present settings, in dB. Computed
+/// here rather than read back from the engine, so the panel never lags it.
 export function getAutoPreampDb() {
-  if (!_chain) return Promise.resolve(null);
-  return readAutoPreampDb(_chain).catch(() => null);
+  if (!_peakProbe) _peakProbe = { ctx: new OfflineAudioContext(1, 1, getEqSampleRate()) };
+  _peakProbe.settings = _chainSettings;
+  return Math.max(0, eqPeakGainDb(_peakProbe));
 }
 
 /// Promise of what the limiter takes off right now, in dB. Zero while nothing
@@ -1960,6 +1978,7 @@ window.addEventListener("sf:dsp_voicing_change", (e) => setVoicing(e.detail));
 
 // ---------- Parametric EQ ----------
 
+/// The parametric bands alone, for the headphones' comparison.
 export function setPeqEnabled(enabled) {
   _chainSettings.peqEnabled = enabled === true;
   _chainSettings.peqBands = normalizeBands(_chainSettings.peqBands);

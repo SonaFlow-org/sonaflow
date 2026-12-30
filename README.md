@@ -113,7 +113,8 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
   can stay read-only.
 - Filters for tracks with no cover, bad tags, duplicates and recent additions, with bulk
   move, label and delete.
-- Upload from the browser, with duplicates recognised on arrival.
+- Upload from the browser: big files go in small pieces and carry on after a dropped
+  connection, duplicates are recognised on arrival.
 - Three layers of cache: transcodes on the server, tracks in the browser for
   offline listening, and an app shell that loads with no network at all.
 - The queue stays open beside the library: drag a track or a whole selection to the
@@ -158,7 +159,7 @@ services:
     image: ghcr.io/sonaflow-org/sonaflow:latest
     # Pin a release once you are happy with it, and upgrade on purpose
     # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
-    # image: ghcr.io/sonaflow-org/sonaflow:1.0.76
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.79
     container_name: sonaflow
     restart: unless-stopped
 

@@ -769,7 +769,7 @@ body.ps-glass_controls .eq-panel {
 }
 
 .eq-preamp-pill .preamp-value-input {
-  width: 58px;
+  width: 68px;
   height: auto;
   border: none;
   border-radius: 0;
@@ -893,33 +893,41 @@ body.ps-glass_controls .eq-panel {
 }
 
 .is-hidden.eq-hp,
-.is-hidden.eq-hp-chip,
 .eq-hp.is-picking ~ .eq-peq-bands {
   display: none;
 }
 
-.eq-hp-chip {
-  display: flex;
+/* The empty line keeps it as tall as the FX button beside it. */
+.eq-hp-open {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding: 6px 11px;
+  justify-content: center;
 }
 
-.eq-hp-chip.is-set {
-  border-color: var(--accent);
+.eq-hp-open::before {
+  content: "\200b";
+}
+
+.eq-hp-open svg {
+  margin: -2px 0;
+}
+
+/* Headphones are chosen: seen with the section closed too. */
+.eq-hp-open.is-set {
   color: var(--accent);
-  background: rgba(25, 227, 177, 0.08);
 }
 
-.eq-hp-chip svg {
-  flex: 0 0 auto;
-}
-
-@media (min-width: 601px) {
-  .eq-hp-chip span {
-    display: none;
-  }
+.eq-hp-open.is-set::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bg-2);
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .eq-hp-head {
@@ -935,6 +943,22 @@ body.ps-glass_controls .eq-panel {
 
 .eq-hp.is-set .eq-hp-icon {
   color: var(--accent);
+}
+
+/* Power off: the settings stay in place, grey, and any of them switches it back on. */
+.eq-sliders-container,
+.eq-mini-curve,
+.eq-peq-bands,
+.eq-hp {
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.eq-panel.is-eq-off .eq-sliders-container,
+.eq-panel.is-eq-off .eq-mini-curve,
+.eq-panel.is-eq-off .eq-peq-bands,
+.eq-panel.is-eq-off .eq-hp.is-set:not(.is-picking) {
+  opacity: 0.5;
+  filter: grayscale(1);
 }
 
 .eq-hp-text {
@@ -1323,7 +1347,7 @@ button.player-action-btn.eq-toggle-btn.is-active svg {
   }
 
   .eq-preamp-pill .preamp-value-input {
-    width: 54px;
+    width: 64px;
     height: auto;
   }
 
@@ -1536,7 +1560,7 @@ button.player-action-btn.eq-toggle-btn.is-active svg {
 /* Edition-locked controls */
 .eq-band-btn.is-locked,
 .eq-fx-open-btn.is-locked,
-.eq-hp-chip.is-locked,
+.eq-hp.is-locked,
 .eq-speed-control.is-locked {
   opacity: 0.45;
   cursor: pointer;
