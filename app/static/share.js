@@ -111,7 +111,7 @@ async function loadManifest() {
 
 function applyShareSettings(s) {
   if (!s) return;
-  const FX_KEYS = ["loud","comp","wide","bass","crystal","slow_smooth","warm","reverb"];
+  const FX_KEYS = ["loud","comp","wide","bass","crystal","warm","reverb"];
   if (s.eq_bands) Settings.set("sf_eq_bands", JSON.stringify(s.eq_bands), { sync: false, emit: true });
   if (s.eq_preamp !== undefined) Settings.set("sf_eq_preamp", s.eq_preamp, { sync: false, emit: true });
   if (s.eq_enabled !== undefined) Settings.set("sf_eq_enabled", s.eq_enabled, { sync: false, emit: true });

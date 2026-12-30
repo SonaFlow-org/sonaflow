@@ -105,9 +105,9 @@ _LICENSE_GENESIS = "f9190f8b4cb3dce7524dcf705b95a1157a33f1e7027197d73cceceb17b3a
 # keeping children away from 18+ content is not an upsell. What stays paid is the
 # scale — the devices talking to each other, sharing.
 _UNLICENSED_FEATURES = {
-    "fx": False, "speed": False, "lab_advanced": False,
+    "fx": False, "lab_advanced": False,
     "remote": False, "sharing": False,
-    "subsonic": False, "providers": False, "sync": False,
+    "providers": False, "sync": False,
     "auto_backups": False, "auto_scan": False, "headphones": False,
     "upsell": True,
 }

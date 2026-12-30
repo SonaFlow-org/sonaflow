@@ -1458,7 +1458,7 @@ export default {
     "pwa.update_available": "Nouvelle version disponible",
     "pwa.update_reload": "Actualiser",
     "upsell.title": "SonaFlow Pro",
-    "upsell.body": "Cette fonction fait partie de la version complète : effets FX, égaliseur 31 bandes, contrôle de la vitesse et plus encore.",
+    "upsell.body": "Cette fonction fait partie de la version complète : effets FX, égaliseur 31 bandes, correction du casque et plus encore.",
     "upsell.cta": "Obtenir la version complète",
     "upsell.demo_note": "Vous êtes en mode gratuit",
     "upsell.ended_note": "Pro est terminé",

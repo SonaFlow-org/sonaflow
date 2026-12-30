@@ -92,7 +92,6 @@ _session_cache: dict[str, tuple["AuthUser", float]] = {}
 # Path prefixes gated to licensed installs only (enforcement for the free-mode
 # feature locks; client also hides the corresponding UI).
 _FREE_MODE_BLOCKED = (
-    ("/rest/", "Subsonic API"),
     ("/api/share/", "Sharing"),
     ("/api/search", "Providers"),
     ("/api/embeddings", "Lab"),
@@ -470,8 +469,10 @@ async def lifespan(app: FastAPI):
         log.warning("Cover variant warmup not started: %s", e)
     try:
         import local_library
+        import track_tags
         asyncio.create_task(local_library.auto_scan_loop())
         asyncio.create_task(local_library.reread_empty_covers())
+        asyncio.create_task(track_tags.read_missing())
     except Exception as e:
         log.warning("Auto scan loop not started: %s", e)
     try:
@@ -610,13 +611,12 @@ if pro_install.catch_up():
 pro_pack.extend_python()
 
 try:
-    from routes.subsonic import (SubsonicAuthError, SubsonicFormPostMiddleware,
-                                 SubsonicResponse, subsonic_auth_error_handler)
+    from routes.subsonic import SubsonicAuthError, SubsonicFormPostMiddleware, subsonic_auth_error_handler
+except ModuleNotFoundError:
+    pass  # the browser and phone editions ship without it
+else:
     app.add_middleware(SubsonicFormPostMiddleware)
     app.add_exception_handler(SubsonicAuthError, subsonic_auth_error_handler)
-    _subsonic_error = SubsonicResponse.error
-except ModuleNotFoundError:
-    _subsonic_error = None
 
 # ---------- Middleware ----------
 
@@ -634,15 +634,11 @@ async def auth_middleware(request: Request, call_next):
                 return JSONResponse({"detail": "CSRF validation failed"}, status_code=403)
 
     # Free mode (unlicensed Pro): block features that require a license.
-    # Playback stays local-only — sharing, remote control and Subsonic are off
-    # until activation; plugin routes gate themselves (edition.licensed).
+    # Sharing and remote control are off until activation; plugin routes gate
+    # themselves (edition.licensed).
     if edition.EDITION.get("requires_license") and not edition._license_ok():
         for _prefix, _feat in _FREE_MODE_BLOCKED:
             if path.startswith(_prefix):
-                if _prefix == "/rest/" and _subsonic_error:
-                    # Subsonic clients only read errors in their own envelope
-                    return _subsonic_error(60, f"'{_feat}' requires an active license",
-                                           request.query_params.get("f", "xml"))
                 return JSONResponse(
                     {"detail": f"'{_feat}' requires an active license"}, status_code=402
                 )

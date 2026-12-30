@@ -1509,7 +1509,7 @@ export default {
     "pwa.update_available": "New version available",
     "pwa.update_reload": "Refresh",
     "upsell.title": "SonaFlow Pro",
-    "upsell.body": "This feature is part of the full version: FX effects, 31-band equalizer, playback speed control and more.",
+    "upsell.body": "This feature is part of the full version: FX effects, 31-band equalizer, headphone correction and more.",
     "upsell.cta": "Get the full version",
     "upsell.demo_note": "You are in free mode",
     "upsell.ended_note": "Pro has ended",

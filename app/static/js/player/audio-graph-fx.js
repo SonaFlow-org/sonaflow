@@ -32,8 +32,9 @@ export function readFxSettings() {
     morebassVol: num("sf_fx_morebass_vol", 0.83),
     crystalEnabled: Settings.get("sf_fx_crystal") === true,
     crystalAmount: num("sf_fx_crystal_amount", 0.5),
-    slowSmoothEnabled: Settings.get("sf_fx_slow_smooth") === true,
-    slowSmoothAmount: num("sf_fx_slow_smooth_amount", 0.45),
+    // No control for it any more: a value saved earlier must not keep it running.
+    slowSmoothEnabled: false,
+    slowSmoothAmount: 0.45,
     warmEnabled: Settings.get("sf_fx_warm") === true,
     warmAmount: num("sf_fx_warm_amount", 0.35),
     reverbEnabled: Settings.get("sf_fx_reverb") === true,

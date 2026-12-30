@@ -15,11 +15,12 @@ from pathlib import Path
 from typing import Optional
 
 import aiosqlite
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 from config import settings
 import storage
 import tagtool
+import track_tags
 import duration_probe
 from text_utils import heal_text
 
@@ -76,6 +77,8 @@ class LibraryTrack(BaseModel):
     cover_hash: Optional[str] = None
     # Generated cover's file_rel — album-shared identity for the same reason.
     cover_file: Optional[str] = None
+    # Genre, track and disc number on their way to track_tags; private, so no response carries them
+    _tags: tuple = PrivateAttr(default=(None, None, None))
 
 
 
@@ -413,6 +416,7 @@ def _read_sidecar_cover(audio_path: Path) -> tuple[bytes, str] | None:
 
 def apply_tag_row(tr: LibraryTrack, row: dict, stat=None) -> None:
     """Fill a track from one tagtool row."""
+    tr._tags = track_tags.from_row(row)
     if row.get("duration"):
         tr.duration = int(row["duration"])
     bitrate = row.get("bitrate")

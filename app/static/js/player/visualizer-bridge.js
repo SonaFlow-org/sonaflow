@@ -2064,15 +2064,6 @@ export function setFxCrystalAmount(amount) {
   _chainSettings.crystalAmount = amount;
   if (_chain) applyCrystal(_chain, _chainSettings.crystalEnabled, amount);
 }
-export function setFxSlowSmooth(enabled) {
-  _chainSettings.slowSmoothEnabled = enabled;
-  if (_chain) applySlowSmooth(_chain, enabled, _chainSettings.slowSmoothAmount);
-  _updateChainBypass();
-}
-export function setFxSlowSmoothAmount(amount) {
-  _chainSettings.slowSmoothAmount = amount;
-  if (_chain) applySlowSmooth(_chain, _chainSettings.slowSmoothEnabled, amount);
-}
 export function setFxWarm(enabled) {
   _chainSettings.warmEnabled = enabled;
   if (_chain) applyWarm(_chain, enabled, _chainSettings.warmAmount);
@@ -2144,8 +2135,6 @@ window.addEventListener("sf:fx_morebass_gain_change", (e) => setFxMorebassGain(p
 window.addEventListener("sf:fx_morebass_vol_change", (e) => setFxMorebassVol(parseFloat(e.detail)));
 window.addEventListener("sf:fx_crystal_change", (e) => setFxCrystal(e.detail === true));
 window.addEventListener("sf:fx_crystal_amount_change", (e) => setFxCrystalAmount(parseFloat(e.detail)));
-window.addEventListener("sf:fx_slow_smooth_change", (e) => setFxSlowSmooth(e.detail === true));
-window.addEventListener("sf:fx_slow_smooth_amount_change", (e) => setFxSlowSmoothAmount(parseFloat(e.detail)));
 window.addEventListener("sf:playback_rate_change", () => {
   _chainSettings.playbackRate = _liveRate();
   if (_chain) applySlowSmooth(_chain, _chainSettings.slowSmoothEnabled, _chainSettings.slowSmoothAmount);

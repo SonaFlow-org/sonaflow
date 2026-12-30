@@ -5,8 +5,9 @@
 <h1 align="center">SonaFlow</h1>
 
 <p align="center">
-  <b>A self-hosted music server and player for the collection you already own.</b><br>
-  One container, one installable web app, your files.
+  <b>One container, and the player is already inside.</b><br>
+  A self-hosted music server for the collection you already own. Open it in a browser, add it to
+  your phone's home screen: there is no separate app to look for.
 </p>
 
 <p align="center">
@@ -97,6 +98,7 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 - 10- or 15-band equalizer with seven presets, a live response curve, balance, mono,
   automatic preamp and a brick-wall limiter.
 - Parametric equalizer: up to 16 filters, import and export of AutoEQ and Equalizer APO presets.
+- Speed from 0.25x to 3.0x with the pitch preserved, or a tape-style slowed mode.
 - Live transcoding through ffmpeg (mp3, flac, opus, aac, m4a, ogg, wav, ape), and
   you can seek inside a transcode that is still running.
 - Video files in an album folder (the bonus material that comes with a release)
@@ -159,7 +161,7 @@ services:
     image: ghcr.io/sonaflow-org/sonaflow:latest
     # Pin a release once you are happy with it, and upgrade on purpose
     # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
-    # image: ghcr.io/sonaflow-org/sonaflow:1.0.80
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.81
     container_name: sonaflow
     restart: unless-stopped
 
@@ -556,7 +558,6 @@ the same container, on the same library, and adds what follows.
   really play.
 - **Measured.** With every effect off the output is bit-exact;
   [22 measured scenarios](https://sonaflow.org/measured/) are published.
-- **Speed from 0.25x to 3.0x** with the pitch preserved, or a tape-style slowed mode.
 
 <p align="center">
   <img src="docs/screenshots/equalizer-fx.webp" alt="The 31-band equalizer with the Rust DSP effects chain open below it" width="860">
@@ -622,7 +623,6 @@ Qwen3-Embedding is by the Qwen team. All are under Apache-2.0.
 - **Links for friends** to a track or a selection of up to 500: no account needed, for an
   hour or forever, with or without download, with your sound settings and counters of views
   and plays. Revoke at any moment.
-- **Subsonic API** for the third-party apps you already use.
 - **Watched folders**: new files appear without a manual rescan.
 - **Scheduled backups** with rotation.
 
@@ -639,11 +639,13 @@ Qwen3-Embedding is by the Qwen team. All are under Apache-2.0.
 | Library visibility and rights per user | ✓ | ✓ |
 | Equalizer | 15 bands | 31 bands |
 | My headphones | | ✓ |
-| Rust DSP effects, speed and tape mode | | ✓ |
+| Speed from 0.25x to 3.0x, tape mode | ✓ | ✓ |
+| Rust DSP effects | | ✓ |
 | Session sync, remote control, multi-room | | ✓ |
 | AI: similar tracks, queues by genre and mood, map by sound | | ✓ |
 | Operating Table | | ✓ |
-| Sharing links, Subsonic API | | ✓ |
+| Subsonic API for third-party apps | ✓ | ✓ |
+| Sharing links | | ✓ |
 | Watched folders, scheduled backups | | ✓ |
 | Accounts | 5 | 20 (Business: unlimited) |
 

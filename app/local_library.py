@@ -15,6 +15,7 @@ from config import settings
 import text_utils
 import library
 import tagtool
+import track_tags
 
 log = logging.getLogger(__name__)
 
@@ -191,6 +192,7 @@ async def upsert_one(db: aiosqlite.Connection, root_id: int, abs_path: Path, *, 
                  indexed_at=strftime('%Y-%m-%d %H:%M:%f', 'now'), is_deleted=FALSE""",
             _track_row(root_id, tr),
         )
+        await _save_tags(db, root_id, [tr])
         await db.execute(
             "DELETE FROM local_library_deletions WHERE root_id = ? AND rel_path = ?",
             (root_id, tr.rel_path),
@@ -804,6 +806,12 @@ async def _upsert_tracks(db: aiosqlite.Connection, root_id: int, tracks: list[li
     (the /delta cursor) moves only for genuinely new/modified files."""
     if tracks:
         await db.executemany(_UPSERT_SQL, [_track_row(root_id, t) for t in tracks])
+        await _save_tags(db, root_id, tracks)
+
+
+async def _save_tags(db: aiosqlite.Connection, root_id: int, tracks: list[library.LibraryTrack]) -> None:
+    dl_root = await downloads_root_id(db)
+    await track_tags.save(db, [(track_tags.key(root_id, t.rel_path, dl_root), t._tags) for t in tracks])
 
 
 async def record_deletion(db: aiosqlite.Connection, root_id: int, rel_path: str) -> None:

@@ -46,7 +46,7 @@ const PEQ_TYPE_LABELS = {
 
 const PEQ_TYPE_ORDER = [BAND_TYPE.PK, BAND_TYPE.LS, BAND_TYPE.HS, BAND_TYPE.LP, BAND_TYPE.HP];
 
-const FX_KEYS = ["loud", "comp", "wide", "bass", "morebass", "crystal", "slow_smooth", "warm", "reverb"];
+const FX_KEYS = ["loud", "comp", "wide", "bass", "morebass", "crystal", "warm", "reverb"];
 const FX_CONFIG = [
   { key: 'loud', label: 'Loud', desc: 'Bass + presence', defaultAmount: 0.5 },
   { key: 'comp', label: 'Comp', desc: 'Compression', defaultAmount: 0.5 },
@@ -58,7 +58,6 @@ const FX_CONFIG = [
     { id: 'vol', label: 'V', min: 0, max: 1, step: 0.01, default: 0.83, fmt: v => Math.round(v * 100) + '%' },
   ]},
   { key: 'crystal', label: 'Crystal', desc: 'Air exciter', defaultAmount: 0.5 },
-  { key: 'slow_smooth', label: 'Slow Smooth', desc: 'Slow playback smoother', defaultAmount: 0.45 },
   { key: 'warm', label: 'Warm', desc: 'Voice body + color', defaultAmount: 0.35 },
   { key: 'reverb', label: 'Reverb', desc: 'Slowed + reverb space', defaultAmount: 0.5 },
 ];

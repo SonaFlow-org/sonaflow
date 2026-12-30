@@ -4,7 +4,7 @@ import { setSpeed } from "../player/controls.js";
 
 const FX_KEYS = [
   "sf_fx_loud", "sf_fx_comp", "sf_fx_wide", "sf_fx_bass", "sf_fx_morebass",
-  "sf_fx_crystal", "sf_fx_slow_smooth", "sf_fx_warm", "sf_fx_reverb",
+  "sf_fx_crystal", "sf_fx_warm", "sf_fx_reverb",
 ];
 
 const featureOn = (name) => (window.SF_EDITION?.features?.[name]) !== false;

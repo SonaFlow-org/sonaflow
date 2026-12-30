@@ -72,6 +72,8 @@ fn read_one(path: &str) -> serde_json::Value {
         "album": text(ItemKey::AlbumTitle),
         "year": text(ItemKey::Year).or_else(|| text(ItemKey::RecordingDate)),
         "track": text(ItemKey::TrackNumber),
+        "disc": text(ItemKey::DiscNumber),
+        "genre": text(ItemKey::Genre),
         "source": text(ItemKey::Unknown(SOURCE_KEY.to_string())).or_else(|| mp4_source(path)),
         "cover_mime": cover.map(|p| p.mime_type().map(|m| m.to_string()).unwrap_or_default()),
         "cover_bytes": cover.map(|p| p.data().len()).unwrap_or(0),

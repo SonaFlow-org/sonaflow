@@ -392,6 +392,25 @@ CREATE TABLE IF NOT EXISTS storage_refs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_storage_refs_ref ON storage_refs(ref);
+
+-- path is spelled the way downloads.file_path is
+CREATE TABLE IF NOT EXISTS track_tags (
+    path     TEXT PRIMARY KEY,
+    genre    TEXT,
+    track_no INTEGER,
+    disc_no  INTEGER
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_track_tags_genre ON track_tags(genre);
+
+-- item: a downloads id, an artist name, or artist and album joined by char(31)
+CREATE TABLE IF NOT EXISTS user_stars (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind       TEXT    NOT NULL,
+    item       TEXT    NOT NULL,
+    starred_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, kind, item)
+) WITHOUT ROWID;
 """
 
 
