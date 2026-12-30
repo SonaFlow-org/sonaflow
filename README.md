@@ -158,7 +158,7 @@ services:
     image: ghcr.io/sonaflow-org/sonaflow:latest
     # Pin a release once you are happy with it, and upgrade on purpose
     # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
-    # image: ghcr.io/sonaflow-org/sonaflow:1.0.75
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.76
     container_name: sonaflow
     restart: unless-stopped
 
@@ -201,9 +201,9 @@ Open `http://localhost:8000` and sign in. Everything in `MUSIC_DIRS` is added as
 a library root and scanned in the background. More folders later: mount them and
 add them under Admin → Library, no restart needed.
 
-The published image is x86-64. On arm (a Raspberry Pi, an arm server) replace
-`image:` with `build: ./app`; the Dockerfile is the same. ffmpeg ships inside the
-image, there is nothing else to install.
+The published image runs on x86-64 and arm64 (a Raspberry Pi 4 or 5 with a 64-bit
+system, an arm server); Docker takes the right one by itself. ffmpeg ships inside
+the image, there is nothing else to install.
 
 ### Pick your setup
 
@@ -657,8 +657,7 @@ email and key (a free trial key comes by mail from the same place). The server
 downloads the Pro parts, checks their signature and restarts by itself; your
 library, accounts and settings stay as they are. When a license ends the server
 goes back to the free features and keeps playing. A server without a key never
-contacts the license service. Activation needs the x86-64 image.
-
+contacts the license service.
 With a key, the server asks the license service once a week, and once a day after the
 license has ended, so that a renewal is noticed. It sends the key, a device id made
 for this purpose, the SonaFlow version and the host name of the server or container; you see the host name in

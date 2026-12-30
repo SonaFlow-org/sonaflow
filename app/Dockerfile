@@ -48,10 +48,10 @@ RUN pip install --no-cache-dir --upgrade pip "setuptools>=84.1.0" \
 
 # Copy the application code
 COPY . .
-# The license client (native module, built from PaidToWallet/sdk/license). There is a wheel for x86-64
-# only: on another architecture the free build works, a key cannot be entered.
+# The license client (native module, built from PaidToWallet/sdk/license). There are wheels for x86-64
+# and arm64: on another architecture the free build works, a key cannot be entered.
 RUN if [ -d pkgs ]; then \
-        { pip install --no-cache-dir --no-index --find-links pkgs paidtowallet-license || [ "$(uname -m)" != "x86_64" ]; } \
+        { pip install --no-cache-dir --no-index --find-links pkgs paidtowallet-license || case "$(uname -m)" in x86_64|aarch64) false;; esac; } \
         && rm -rf pkgs; \
     fi
 # Replace static assets with the minified version
