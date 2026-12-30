@@ -10,8 +10,8 @@ Bug reports, ideas and pull requests are welcome.
   with no build step and no external resources (no CDN, no web fonts); keep it so.
 - **Playback, storage sync and the service worker** are full of async races: read
   the comments around the code you change, and test a reload in the middle of it.
-- **Plugins** are the place for anything the core does not ship; see the Plugins
-  section of the README.
+- **Plugins** are the place for anything the core does not ship; see
+  [docs/PLUGINS.md](docs/PLUGINS.md).
 
 By submitting a contribution you confirm that it is yours to give and agree that:
 

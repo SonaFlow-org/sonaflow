@@ -33,6 +33,7 @@ _DEFAULT = {
         "sync": True,
         "auto_backups": True,
         "auto_scan": True,
+        "headphones": True,
         "upsell": False,
     },
     "limits": {"eq_bands": 0, "cache_gb": 0, "users": 0},
@@ -107,7 +108,7 @@ _UNLICENSED_FEATURES = {
     "fx": False, "speed": False, "lab_advanced": False,
     "remote": False, "sharing": False,
     "subsonic": False, "providers": False, "sync": False,
-    "auto_backups": False, "auto_scan": False,
+    "auto_backups": False, "auto_scan": False, "headphones": False,
     "upsell": True,
 }
 # Free-tier limits (unlicensed Pro): 15-band EQ. The browser track cache is the

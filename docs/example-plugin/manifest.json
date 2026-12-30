@@ -1,0 +1,10 @@
+{
+  "id": "library_stats",
+  "name": "Library stats",
+  "version": "1.0.0",
+  "api": 1,
+  "pip": [],
+  "capabilities": ["lab"],
+  "routers": ["providers.library_stats:router"],
+  "client_entry": "main.js"
+}

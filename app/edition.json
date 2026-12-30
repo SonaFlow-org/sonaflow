@@ -20,6 +20,7 @@
     "multi_user": true,
     "auto_backups": false,
     "auto_scan": false,
+    "headphones": false,
     "upsell": true,
     "user_roles": true
   },
@@ -48,6 +49,6 @@
     "genesis": "f9190f8b4cb3dce7524dcf705b95a1157a33f1e7027197d73cceceb17b3affe9"
   },
   "license_portal_url": "https://paidtowallet.com/orders",
-  "build_id": "4fe0ce87af279076",
-  "core_hash": "35c250bb060310e12f0197bfdc07cec062fe1b3c92f8af373b00c74c311c0927"
+  "build_id": "448d829f512e0e06",
+  "core_hash": "65f8485ddd51456906a9fad07d5845a4d85781e188b123c272f970705d702cc7"
 }

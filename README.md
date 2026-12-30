@@ -55,6 +55,11 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 |:---:|:---:|
 | <img src="docs/screenshots/library.webp" alt="Library with folder tabs" width="420"> | <img src="docs/screenshots/hero-player.webp" alt="The player with a visualizer running" width="420"> |
 
+<p align="center"><b>Parametric equalizer with AutoEQ import, free</b></p>
+<p align="center">
+  <img src="docs/screenshots/equalizer-parametric.webp" alt="The parametric equalizer with a filter type, frequency, width and gain per band" width="860">
+</p>
+
 <p align="center"><b>The play queue</b></p>
 <p align="center">
   <img src="docs/screenshots/queue.webp" alt="Play queue" width="860">
@@ -89,18 +94,25 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 ## Features
 
 **Sound**
-- 15-band equalizer with presets.
+- 10- or 15-band equalizer with seven presets, a live response curve, balance, mono,
+  automatic preamp and a brick-wall limiter.
+- Parametric equalizer: up to 16 filters, import and export of AutoEQ and Equalizer APO presets.
 - Live transcoding through ffmpeg (mp3, flac, opus, aac, m4a, ogg, wav, ape), and
   you can seek inside a transcode that is still running.
 - Video files in an album folder (the bonus material that comes with a release)
   are indexed and played as audio.
-- Fade on manual switches, playback modes, sleep timer and start timer.
-- Audio visualisation.
+- Six playback modes, fade on manual switches, sleep timer and start timer with fades.
+- Twelve visualizer scenes, from spectrum bars to a grand piano and a campfire, plus the
+  waveform of the track in the seek bar.
+- Five player layouts: Classic, Studio, Compact, Blocks and Console.
 
 **Library**
 - Point it at your folders: incremental rescans, tags and covers read once. Large
   collections keep indexing while you already browse them.
-- Virtual folders: group tracks any way you like without moving a file.
+- Virtual folders: group tracks any way you like without moving a file. The music folder
+  can stay read-only.
+- Filters for tracks with no cover, bad tags, duplicates and recent additions, with bulk
+  move, label and delete.
 - Upload from the browser, with duplicates recognised on arrival.
 - Three layers of cache: transcodes on the server, tracks in the browser for
   offline listening, and an app shell that loads with no network at all.
@@ -113,9 +125,13 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 - Installs as a PWA on desktop and phone, with per-device settings for power
   saving, interface scale and audio path. Browsers offer the install only over HTTPS
   (or on localhost); without it SonaFlow still works as a normal page.
+- Lock screen, media keys, headphone buttons and car controls over Bluetooth, with
+  playback in the background.
+- Sign in on a TV or another screen by scanning a QR code with your phone.
 - Plays folders straight off the device, in the browser, with no server involved.
 - Up to five accounts, which is a household. Everyone gets their own library view,
-  queue and settings; a children profile filters 18+ content.
+  queue and settings; a children profile filters 18+ content. The administrator sets what
+  each person may see, upload and mark, and can close any session.
 
 **Around it**
 - Interface in English, German, Spanish, French, Brazilian Portuguese, Ukrainian
@@ -125,7 +141,8 @@ https://github.com/user-attachments/assets/3a176830-6481-4cbe-a4bc-9060a9d81982
 - Search that forgives a wrong keyboard layout and transliteration both ways
   (`Ptvabhf` and `Zemfira` both find `Земфира`).
 - Manual database backup and export: your data is never held hostage.
-- A plugin system for everything the core does not ship.
+- Plugins: anyone can write one, in the free version too. The [guide](docs/PLUGINS.md) comes
+  with a working example.
 
 ## Quick start
 
@@ -141,7 +158,7 @@ services:
     image: ghcr.io/sonaflow-org/sonaflow:latest
     # Pin a release once you are happy with it, and upgrade on purpose
     # (tags: https://github.com/SonaFlow-org/sonaflow/pkgs/container/sonaflow):
-    # image: ghcr.io/sonaflow-org/sonaflow:1.0.74
+    # image: ghcr.io/sonaflow-org/sonaflow:1.0.75
     container_name: sonaflow
     restart: unless-stopped
 
@@ -504,9 +521,13 @@ rather than the plugins.
 
 A plugin is a zip: `manifest.json` with `id`, `name`, `version`, `api`, `pip` and
 `capabilities`, the server-side Python under `server/`, and optionally a client
-entry point. Import it under Admin → Providers; the server installs the declared
+entry point. Install it under Settings → Plugins; the server installs the declared
 pip packages onto the plugins volume and the plugin comes up without a restart.
 Tabs that depend on a plugin appear when its first source is installed.
+
+**Write your own:** [docs/PLUGINS.md](docs/PLUGINS.md) describes the format, the server and
+the client side, and [docs/example-plugin](docs/example-plugin) is a complete plugin in
+three files to start from.
 
 **A plugin runs with the server's privileges and can do anything the server
 can.** Install only what you wrote yourself or trust completely.
@@ -520,18 +541,113 @@ are entered in the app and kept per install.
 
 ## Free and Pro
 
-Everything in this repository is free to run, forever, with no key. Pro is built
-from the same code and adds:
+Everything in this repository is free to run, forever, with no key. Pro runs in
+the same container, on the same library, and adds what follows.
 
-| Area | Pro adds |
-|---|---|
-| Sound | FX chain on a Rust DSP engine — bass, warmth, width, crystal, compressor, loudness, reverb; 31-band EQ; speed and pitch with a tape-style slowed mode |
-| Devices | One account across devices with the session synced, remote control of any device from any other, and two devices playing the same track in sync with microphone-assisted calibration |
-| Lab | Similar tracks by sound and by meaning, mood and genre picks from audio embeddings, and the OpTable clip editor |
-| Sharing | Links to a track or a selection, with an expiry |
-| Accounts | Up to twenty accounts (Business: unlimited) and per-user visibility of the library |
-| Integrations | Subsonic API for third-party clients |
-| Operations | Scheduled backups with retention, folders that pick up new files by themselves |
+### Sound you can shape
+
+- **My headphones.** Type your model and its sound is evened out by measurements in one
+  tap. More than 4,000 models are built in; compare with and without at the same loudness.
+- **31-band equalizer** from 20 Hz to 20 kHz.
+- **Eight effects in a Rust DSP engine**: Bass+, MoreBass, Warm, Wide, Crystal, Compressor,
+  Loudness and Reverb, in any combination.
+- **Bass on small speakers.** Bass+ adds harmonics that laptop, kitchen and car speakers can
+  really play.
+- **Measured.** With every effect off the output is bit-exact;
+  [22 measured scenarios](https://sonaflow.org/measured/) are published.
+- **Speed from 0.25x to 3.0x** with the pitch preserved, or a tape-style slowed mode.
+
+<p align="center">
+  <img src="docs/screenshots/equalizer-fx.webp" alt="The 31-band equalizer with the Rust DSP effects chain open below it" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/my-headphones.webp" alt="My headphones: searching for a Sennheiser model under the 31-band equalizer" width="860">
+</p>
+
+### One home, every device
+
+- **Session sync**: start on the desktop, continue on the phone from the same place.
+- **Remote control**: one device drives the player on another: tracks, queue, volume,
+  equalizer and effects, shown live.
+- **Multi-room**: several devices play the same track in sync, with calibration by
+  microphone.
+- **No cloud**: the devices talk through your own server.
+
+### AI that listens to your music
+
+A neural network on your own server listens to the tracks themselves, not to what other
+people played. It takes several 20-second fragments of every track and turns them into a
+fingerprint of its sound: timbre, energy, character. Everything below is built from these
+fingerprints.
+
+- **Similar 100**: one tap turns the playing track into a queue of a hundred that sound like
+  it. Works from any track in the library, too.
+- **Three ways to pick**: by overall sound, with a pull towards the same genre, or towards the
+  same mood.
+- **Finds what tags cannot**: files with no genre and no year are matched by how they sound.
+- **Map of your collection**: the Lab galaxy arranged by similarity, genre or mood instead
+  of the alphabet.
+- **Covers that match the music**: tracks with no artwork get a drawn cover, and its colours
+  follow the sound.
+- **New music joins by itself**: automatic processing of new tracks, from every minute to once
+  a week.
+- **Private**: after a one-time model download the analysis runs on your hardware. No tracks,
+  titles or listening history leave the server.
+- **No graphics card needed**: the audio model runs on an ordinary processor.
+
+| Model | What it does | Size |
+|---|---|---|
+| CLAP music | Listens to the audio, trained on music and speech | 281 MB |
+| CLAP fused | Listens to the audio, the lighter one | 117 MB |
+| Qwen3-Embedding 0.6B, 4B or 8B | Reads artist, title and album: links by meaning, genre and mood | 1 to 9 GB of memory |
+
+You choose the models in the Lab and download them with a button; until then nothing is
+installed. A text model on your own server with a compatible API works as well. The audio
+models are LAION CLAP, converted by us to ONNX so that they run without PyTorch;
+Qwen3-Embedding is by the Qwen team. All are under Apache-2.0.
+
+### Cut and splice
+
+- **Operating Table**: cut and splice tracks in the browser and save the result with the
+  equalizer, effects and speed applied, as MP3 or WAV.
+
+<p align="center">
+  <img src="docs/screenshots/operating-table.webp" alt="The Operating Table: three tracks cut into parts and spliced into one" width="860">
+</p>
+
+### Share it, automate it
+
+- **Links for friends** to a track or a selection of up to 500: no account needed, for an
+  hour or forever, with or without download, with your sound settings and counters of views
+  and plays. Revoke at any moment.
+- **Subsonic API** for the third-party apps you already use.
+- **Watched folders**: new files appear without a manual rescan.
+- **Scheduled backups** with rotation.
+
+| Creating a link | What a friend opens |
+|:---:|:---:|
+| <img src="docs/screenshots/share-dialog.webp" alt="The Share window with the lifetime of the link" width="420"> | <img src="docs/screenshots/share-guest.webp" alt="The shared playlist opened by a guest" width="420"> |
+
+### Side by side
+
+| | Free | Pro |
+|---|:---:|:---:|
+| Library, search, offline app, visualizers, plugins | ✓ | ✓ |
+| Parametric equalizer, AutoEQ import | ✓ | ✓ |
+| Library visibility and rights per user | ✓ | ✓ |
+| Equalizer | 15 bands | 31 bands |
+| My headphones | | ✓ |
+| Rust DSP effects, speed and tape mode | | ✓ |
+| Session sync, remote control, multi-room | | ✓ |
+| AI: similar tracks, queues by genre and mood, map by sound | | ✓ |
+| Operating Table | | ✓ |
+| Sharing links, Subsonic API | | ✓ |
+| Watched folders, scheduled backups | | ✓ |
+| Accounts | 5 | 20 (Business: unlimited) |
+
+**Try everything for 14 days, no card.** Then $99 once, or $49 for a year; one key covers
+two servers. [Get Pro or start the trial](https://sonaflow.org/pro/)
 
 When a key ends, the server goes back to the free version by itself; your library,
 playlists and accounts stay. Details: https://sonaflow.org/pro

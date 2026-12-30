@@ -353,7 +353,7 @@ body.ps-glass_controls .eq-panel {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 330px;
+  min-width: 285px;
   flex: 0 1 410px;
   padding: 0 8px;
 }
@@ -376,7 +376,7 @@ body.ps-glass_controls .eq-panel {
 
 .eq-speed-slider {
   flex: 1 1 auto;
-  min-width: 110px;
+  min-width: 70px;
   height: 4px;
   -webkit-appearance: none;
   appearance: none;
@@ -879,6 +879,163 @@ body.ps-glass_controls .eq-panel {
   margin-bottom: 0;
 }
 
+/* My headphones: the chosen model, or the picker in place of the band list. */
+.eq-hp {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.eq-hp.is-set {
+  border-color: rgba(25, 227, 177, 0.35);
+  background: rgba(25, 227, 177, 0.05);
+}
+
+.is-hidden.eq-hp,
+.is-hidden.eq-hp-chip,
+.eq-hp.is-picking ~ .eq-peq-bands {
+  display: none;
+}
+
+.eq-hp-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 11px;
+}
+
+.eq-hp-chip.is-set {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(25, 227, 177, 0.08);
+}
+
+.eq-hp-chip svg {
+  flex: 0 0 auto;
+}
+
+@media (min-width: 601px) {
+  .eq-hp-chip span {
+    display: none;
+  }
+}
+
+.eq-hp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eq-hp-icon {
+  flex: 0 0 auto;
+  color: var(--fg-mute);
+}
+
+.eq-hp.is-set .eq-hp-icon {
+  color: var(--accent);
+}
+
+.eq-hp-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.eq-hp-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eq-hp .eq-peq-actions {
+  flex: 0 0 auto;
+}
+
+.eq-hp .eq-speed-mini-btn {
+  height: 26px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.eq-hp-search {
+  width: 100%;
+  height: 34px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.eq-hp-search:focus {
+  border-color: var(--accent);
+}
+
+.eq-hp-list {
+  height: 236px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.eq-hp-note {
+  margin: 0;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+
+.eq-hp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.eq-hp-row:hover,
+.eq-hp-row:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.eq-hp-row.is-active {
+  color: var(--accent);
+}
+
+.eq-hp-row small {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+
+.eq-hp-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 10px 8px;
+}
+
 /* An off band has nothing to tune: one line until it is switched on. */
 .eq-peq-row.is-off .eq-peq-param {
   display: none;
@@ -1331,6 +1488,41 @@ button.player-action-btn.eq-toggle-btn.is-active svg {
 
   /* A parametric row stacks its sliders under the name, so the name column
      has the width for the band number and its range. */
+  .eq-hp-head {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .eq-hp-text {
+    flex: 1 1 0;
+  }
+
+  .eq-hp .eq-peq-actions {
+    flex: 1 1 100%;
+  }
+
+  .eq-hp.is-picking .eq-peq-actions {
+    flex: 0 0 auto;
+  }
+
+  .eq-hp .eq-fx-desc {
+    display: block;
+  }
+
+  .eq-hp .eq-hp-search {
+    font-size: 16px;
+  }
+
+  .eq-hp .eq-hp-list {
+    height: auto;
+    max-height: 44vh;
+  }
+
+  .eq-hp .eq-speed-mini-btn {
+    height: 32px;
+    padding: 0 12px;
+  }
+
   .eq-peq-row .eq-fx-info {
     width: auto;
     min-width: 120px;
@@ -1344,6 +1536,7 @@ button.player-action-btn.eq-toggle-btn.is-active svg {
 /* Edition-locked controls */
 .eq-band-btn.is-locked,
 .eq-fx-open-btn.is-locked,
+.eq-hp-chip.is-locked,
 .eq-speed-control.is-locked {
   opacity: 0.45;
   cursor: pointer;

@@ -542,6 +542,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // The headphone list is picked online only and must not take cache space.
+  if (url.pathname.endsWith("/headphones.bin")) return;
+
   if (isStaticRequest(url)) {
     if (_otherBuildClients.has(event.clientId)) {
       event.respondWith(fetch(request.url, { credentials: "same-origin", cache: "no-cache" }));

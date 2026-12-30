@@ -2,7 +2,7 @@
 
 Usage: python scripts/pack_plugin.py plugins-src/example-provider [-o out.zip]
 The folder must contain manifest.json at its root. The zip is laid out with
-manifest.json / server/ / charts/ / static/ / i18n/ at the root (no wrapping
+manifest.json / server/ / charts/ / shared/ / lib/ / static/ / i18n/ at the root (no wrapping
 folder), matching what plugin_manager expects.
 """
 import argparse
@@ -10,7 +10,7 @@ import json
 import zipfile
 from pathlib import Path
 
-_ALLOWED_TOP = {"manifest.json", "server", "charts", "shared", "static", "i18n"}
+_ALLOWED_TOP = {"manifest.json", "README.md", "server", "charts", "shared", "lib", "static", "i18n"}
 
 
 def main() -> None:

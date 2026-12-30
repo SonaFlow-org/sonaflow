@@ -10,6 +10,7 @@ import { solveEqBands, eqResponseDb, spreadSlider } from "./eq-solve.js";
 const _ED = window.SF_EDITION || {};
 const FX_ALLOWED = (_ED.features?.fx) !== false;
 const SPEED_ALLOWED = (_ED.features?.speed) !== false;
+const HEADPHONES_ALLOWED = (_ED.features?.headphones) !== false;
 const EQ_BANDS_LIMIT = (_ED.limits?.eq_bands) || 0;
 const _bandModeAllowed = (m) => !EQ_BANDS_LIMIT || m <= EQ_BANDS_LIMIT;
 const _upsell = (feature) => window.dispatchEvent(new CustomEvent("sf:upsell", { detail: { feature } }));
@@ -253,6 +254,7 @@ class Equalizer {
     this.setPeqBands(this.peqBands, ui);
     this.renderSliders();
     this.updateCurve();
+    this._syncHeadphonesAccess();
     if (!isRemoteController()) this._refreshAutoPreamp();
   }
 
@@ -261,6 +263,7 @@ class Equalizer {
     this.renderSliders();
     this.updateCurve();
     this.syncUI();
+    this._syncHeadphonesChip();
 
     window.addEventListener('sf:toggle_equalizer', () => this.toggle());
     document.getElementById("playerEqualizer")?.addEventListener("click", () => this.toggle());
@@ -294,6 +297,7 @@ class Equalizer {
       if (isRemoteController()) return;
       this.setPeqEnabled(e.detail === true, { persist: false });
     });
+    window.addEventListener('sf:headphones_change', () => this._syncHeadphonesChip());
     window.addEventListener('sf:peq_bands_change', (e) => {
       if (isRemoteController()) return;
       this.setPeqBands(normalizeBands(e.detail), { persist: false });
@@ -411,6 +415,7 @@ class Equalizer {
 
         <div class="eq-presets">
           <div class="eq-preset-btn eq-reset-btn" id="eqResetBtn" data-i18n="eq.reset">${L("eq.reset")}</div>
+          <div class="eq-preset-btn eq-hp-chip ${HEADPHONES_ALLOWED ? '' : 'is-locked'}" id="eqHeadphonesBtn" role="button" data-i18n-title="eq.hp_title" title="${L("eq.hp_title")}" aria-label="${L("eq.hp_title")}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span data-i18n="eq.hp_title">${L("eq.hp_title")}</span></div>
           ${Object.keys(PRESETS).map(name => `<div class="eq-preset-btn" data-preset="${name}" data-i18n="${PRESET_I18N_KEYS[name]}">${L(PRESET_I18N_KEYS[name]) || name}</div>`).join('')}
           ${SPEED_ALLOWED ? `
           <div class="eq-speed-control">
@@ -906,6 +911,7 @@ class Equalizer {
             </div>
             <span class="eq-peq-status" id="eqPeqStatus"></span>
           </div>
+          ${HEADPHONES_ALLOWED ? '<div class="eq-hp" id="eqHeadphones"></div>' : ''}
           <div class="eq-peq-help" id="eqPeqHelp">
             ${["intro", "pk", "ls", "hs", "lp", "hp", "hz", "q", "db", "tip"].map((k) => `<p data-i18n="eq.peq_help_${k}">${L("eq.peq_help_" + k)}</p>`).join("")}
           </div>
@@ -1064,8 +1070,46 @@ class Equalizer {
     this._afterSectionToggle();
   }
 
+  // The picker is a Pro module: loaded with the first look at the parametric section.
+  _loadHeadphones() {
+    if (!HEADPHONES_ALLOWED) return Promise.resolve(null);
+    if (!this._headphonesPromise) {
+      this._headphonesPromise = import("./headphones.js").then(({ Headphones }) => {
+        this.headphones = new Headphones(this, this.container.querySelector('#eqHeadphones'));
+        this._syncHeadphonesAccess();
+        return this.headphones;
+      }).catch((e) => {
+        this._headphonesPromise = null;
+        console.warn("[eq] headphones module not loaded:", e);
+        return null;
+      });
+    }
+    return this._headphonesPromise;
+  }
+
+  // The choice belongs to the device that plays, so a remote controller has no picker.
+  _syncHeadphonesAccess() {
+    const remote = isRemoteController();
+    if (remote) this.headphones?.endCompare();
+    this.container.querySelector('#eqHeadphones')?.classList.toggle('is-hidden', remote);
+    this.container.querySelector('#eqHeadphonesBtn')?.classList.toggle('is-hidden', remote);
+  }
+
+  _syncHeadphonesChip() {
+    this.container.querySelector('#eqHeadphonesBtn')?.classList.toggle('is-set', HEADPHONES_ALLOWED && !!Settings.get("sf_headphones"));
+  }
+
+  async _openHeadphones() {
+    if (!HEADPHONES_ALLOWED) { _upsell("headphones"); return; }
+    if (!this.peqOpen) this._setPeqOpen(true);
+    const hp = await this._loadHeadphones();
+    if (hp && this.peqOpen && !hp.active) hp.toggle(true);
+  }
+
   _setPeqOpen(open) {
     if (open && this.fxOpen) this._setFxOpen(false);
+    if (open) this._loadHeadphones();
+    else this.headphones?.endCompare();
     if (!open) this._closePeqMenus();
     this.peqOpen = open;
     this.container.querySelector('#eqPeqPanel')?.classList.toggle('is-open', open);
@@ -1086,6 +1130,7 @@ class Equalizer {
     const openBtn = this.container.querySelector('#eqPeqOpenBtn');
     if (!panel || !openBtn) return;
     openBtn.addEventListener('click', () => this._setPeqOpen(!this.peqOpen));
+    this.container.querySelector('#eqHeadphonesBtn')?.addEventListener('click', () => this._openHeadphones());
     panel.querySelector('#eqPeqPower').addEventListener('click', () => this.setPeqEnabled(!this.peqEnabled));
     const helpBtn = panel.querySelector('#eqPeqHelpBtn');
     const help = panel.querySelector('#eqPeqHelp');
@@ -1146,6 +1191,7 @@ class Equalizer {
     panel.querySelector('#eqPeqExport').addEventListener('click', () => this.exportPeq());
     panel.querySelector('#eqPeqClear').addEventListener('click', () => {
       this.setPeqBands([]);
+      this.headphones?.forget();
       this._peqStatus('');
     });
   }
@@ -1153,7 +1199,9 @@ class Equalizer {
   // Like the FX setters: a remote controller forwards the change to the
   // playing device instead of touching its own chain or storage.
   setPeqEnabled(enabled, { persist = true, applyAudio = true } = {}) {
+    this.headphones?.endCompare();
     this.peqEnabled = enabled === true;
+    this.headphones?.render();
     this.container?.querySelector('#eqPeqPower')?.classList.toggle('is-active', this.peqEnabled);
     if (persist && applyAudio && isRemoteController()) {
       sendRemoteEq("eq_peq_enabled", { enabled: this.peqEnabled });
@@ -1166,6 +1214,7 @@ class Equalizer {
   }
 
   setPeqBands(bands, { persist = true, applyAudio = true } = {}) {
+    this.headphones?.endCompare();
     this.peqBands = normalizeBands(bands);
     this._syncPeqRows();
     if (persist && applyAudio && isRemoteController()) {
@@ -1180,6 +1229,7 @@ class Equalizer {
 
   setPeqBand(index, patch, { persist = true, applyAudio = true } = {}) {
     if (!Number.isInteger(index) || index < 0 || index >= PEQ_BANDS) return;
+    this.headphones?.endCompare();
     const band = normalizeBand({ ...this.peqBands[index], ...patch });
     this.peqBands[index] = band;
     this._syncPeqRows(index);
@@ -1237,6 +1287,7 @@ class Equalizer {
       return;
     }
     this.setPeqBands(parsed.bands);
+    this.headphones?.forget();
     if (!this.peqEnabled) this.setPeqEnabled(true);
     // AutoEQ presets carry the preamp that keeps their boosts out of clipping.
     if (Number.isFinite(parsed.preampDb)) this.setPreamp(Math.pow(10, parsed.preampDb / 20));
@@ -1620,6 +1671,7 @@ class Equalizer {
 
   hide() {
     this.isVisible = false;
+    this.headphones?.endCompare();
     this.container.classList.remove('is-visible');
     this._stopLimiterMeter();
   }
